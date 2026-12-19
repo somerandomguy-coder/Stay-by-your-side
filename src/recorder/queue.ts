@@ -11,6 +11,11 @@ export interface QueuedPiece {
   seq: number;
 }
 
+// Another of your devices took over recording. These pieces go up if this one takes over again; after
+// a day they can't fit anywhere, and would hold up everything behind them.
+const OTHER_DEVICE_RETRY_MS = 5 * 60_000;
+const OTHER_DEVICE_KEEP_MS = 24 * 3_600_000;
+
 const DB = 'stay-by-your-side';
 const STORE = 'pieces';
 
@@ -94,6 +99,12 @@ export class Uploader {
           // Accepted, or refused for good (too long, too big, over the limits): either way it's done.
           await removePiece(p.id);
           backoff = 2000;
+          continue;
+        }
+        if (res?.status === 409) {
+          if (Date.now() - p.seq > OTHER_DEVICE_KEEP_MS) { await removePiece(p.id); continue; }
+          this.onChange({ ...(await pendingPieces(this.roomId)), offline: false, full });
+          await this.sleep(OTHER_DEVICE_RETRY_MS);
           continue;
         }
         if (res?.status === 401) break; // signed out; keep the pieces for when they're back

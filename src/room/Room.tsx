@@ -149,7 +149,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
         if (!s || !recordingRef.current) return; // nothing to attach the words to
         // Save the line at its position in today's recording.
         const atMs = Math.max(0, recordedNow() - (Date.now() - clip.startedAt));
-        void api.speech(room.id, s.me.sessionDay, atMs, clip.durationMs, clip.wav);
+        api.speech(room.id, s.me.sessionDay, atMs, clip.durationMs, clip.wav).catch(() => { /* offline: the words are lost, the video isn't */ });
       };
       detector.start(stream.getAudioTracks()[0]);
     }).catch(() => setMicOn(false));
