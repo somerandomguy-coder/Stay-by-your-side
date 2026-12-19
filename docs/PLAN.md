@@ -334,12 +334,17 @@ Bugs found while reviewing the code:
 - [x] A recording skipped ahead by however long that friend had been live.
 - [x] The camera stayed on after Stop, and after being removed from the room.
 - [x] Subtitles drifted from the video after a reconnect or time offline.
+- [x] Six friends on a heavy day would have used about 11 times the free plan's daily database reads, which stops the site. Now about a fifth of it, with a test.
+- [x] Arriving just as a friend left gave you a "left" card instead of their recording.
+- [x] After switching to another device, the old one retried its leftover uploads forever.
 
-**Done when:** each item has an automated test, except the real laptop test. Not covered by a test yet: the screen staying awake and subtitle timing.
+**Done when:** each item has an automated test, except the real laptop test. The screen lock, subtitle timing and an hour-long timelapse have browser tests too.
 
 ### Motion-aware recording *(research until 2026-12-23, build nothing before then)*
 
 The idea: let the recording choose its own pace. Take more frames when something happens (stretching, laughing, a page turning) and hold still when nothing does. It would combine what was fun about 1 frame per second and about the 3-second clips.
+
+First findings are in [motion-research.md](motion-research.md): a simple motion alarm would fire 75% of the time, so it needs a fixed budget for standout moments.
 
 Until then the app stays at a steady 1 frame per second. Questions for the research:
 
