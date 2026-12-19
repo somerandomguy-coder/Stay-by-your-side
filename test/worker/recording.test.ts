@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { api, createRoom, join, MIN, next, setClock, Socket, T0, upload } from './helpers';
 
-const DAY = '2026-12-20';
+const DAY = '2036-12-20';
 
 /** Linh studies for `minutes`, uploading one piece per minute, then leaves. */
 async function linhStudies(roomId: string, owner: string, minutes: number, start = T0) {

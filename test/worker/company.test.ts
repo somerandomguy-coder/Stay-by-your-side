@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { api, createRoom, join, MIN, next, setClock, Socket, T0, upload } from './helpers';
 
-const DAY = '2026-12-20';
-const YESTERDAY = '2026-12-19';
+const DAY = '2036-12-20';
+const YESTERDAY = '2036-12-19';
 const at = (min: number) => T0 + min * MIN;
 
 /** Study from `from` to `from + minutes`, uploading a piece a minute. The socket stays open. */

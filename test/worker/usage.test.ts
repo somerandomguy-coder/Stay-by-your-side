@@ -14,10 +14,10 @@ it('six friends studying 10 hours with a week of recordings fit in the free plan
     const sql = r.sql;
     const ids = sql.exec('SELECT id FROM member ORDER BY created_at').toArray().map((x) => String(x.id));
     for (const id of ids) for (let d = 14; d < 20; d++) {
-      const day = `2026-12-${d}`;
+      const day = `2036-12-${d}`;
       sql.exec(`INSERT INTO study_day (member_id, day_key, started_at, active_ms, recorded_ms, rank) VALUES (?, ?, 0, 36000000, 36000000, 1)`, id, day);
       for (let i = 0; i < 600; i++) sql.exec(`INSERT INTO piece VALUES (?, ?, ?, ?, 60000, 'k', 'avc', 1000)`, `${id}-${d}-${i}`, id, day, i * MIN);
-      for (const v of ids) if (v !== id) sql.exec(`INSERT INTO view (viewer_id, viewer_day, member_id, day_key, base_active_ms) VALUES (?, ?, ?, ?, 0)`, v, day, id, `2026-12-${d - 1}`);
+      for (const v of ids) if (v !== id) sql.exec(`INSERT INTO view (viewer_id, viewer_day, member_id, day_key, base_active_ms) VALUES (?, ?, ?, ?, 0)`, v, day, id, `2036-12-${d - 1}`);
     }
     r.sql = {
       exec(q: string, ...args: SqlStorageValue[]) {
@@ -39,11 +39,11 @@ it('six friends studying 10 hours with a week of recordings fit in the free plan
   for (const c of cookies) sockets.push(await Socket.open(roomId, c));
   for (const s of sockets) await s.study();
   await setClock(roomId, T0 + 60 * MIN);
-  await upload(roomId, owner, '2026-12-20', 'first-piece-1');
-  await upload(roomId, owner, '2026-12-20', 'first-piece-2');
+  await upload(roomId, owner, '2036-12-20', 'first-piece-1');
+  await upload(roomId, owner, '2036-12-20', 'first-piece-2');
 
-  const put = await measure(20, (i) => upload(roomId, owner, '2026-12-20', `piece-${1000 + i}`));
-  const poll = await measure(20, (i) => next(roomId, cookies[1], ids[0], '2026-12-19', i * MIN));
+  const put = await measure(20, (i) => upload(roomId, owner, '2036-12-20', `piece-${1000 + i}`));
+  const poll = await measure(20, (i) => next(roomId, cookies[1], ids[0], '2036-12-19', i * MIN));
   const get = await measure(5, (i) => api(`/api/rooms/${roomId}/pieces/${ids[0]}-19-${i % 2}`, { cookie: cookies[1] }));
   const change = await measure(10, (i) => sockets[2].send({ camera: true, recorder: true, onBreak: i % 2 === 0 }));
 

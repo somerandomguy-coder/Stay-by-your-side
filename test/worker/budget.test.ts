@@ -5,7 +5,7 @@ import type { Budget } from '../../worker/budget';
 import { api, createRoom, env, join, MIN, runInDurableObject, setClock, Socket, stubOf, T0, upload } from './helpers';
 import type { Room } from '../../worker/room';
 
-const DAY = '2026-12-20';
+const DAY = '2036-12-20';
 const ns = () => env.BUDGET as unknown as DurableObjectNamespace<Budget>;
 const budget = () => ns().get(ns().idFromName('site'));
 const rows = (q: string, ...a: SqlStorageValue[]) =>

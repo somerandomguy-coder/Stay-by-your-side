@@ -3,7 +3,8 @@ import type { RoomState } from '../../shared/protocol';
 import type { Room } from '../../worker/room';
 
 export const ORIGIN = 'https://stay.test';
-export const T0 = Date.parse('2026-12-20T08:00:00+07:00'); // 8am in Ho Chi Minh City
+// Far in the future on purpose: the test runtime fires any alarm whose real date has passed, at random moments.
+export const T0 = Date.parse('2036-12-20T08:00:00+07:00'); // 8am in Ho Chi Minh City
 export const MIN = 60_000;
 
 export function api(path: string, opts: { method?: string; body?: unknown; cookie?: string; headers?: Record<string, string>; origin?: string | null } = {}) {
