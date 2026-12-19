@@ -4,7 +4,7 @@ Written 2026-12-20. Target: steps 1-5 usable by friends on 2026-12-21.
 
 ## Status (2026-12-20)
 
-Code for steps 1-9 is written and tested (unit, Worker and browser tests with a fake camera). Step 0 ran on a real camera: hidden tabs keep recording, and the recorder now uses 30 kbps to stay under 150 MB per 10 hours. The capture style is still being chosen. Still to do with you: the Cloudflare sign-up and first deploy, the SFU app and its secret, the three-device test in step 4, real voices for subtitles, a 1-hour timelapse check, demo footage and the README clip.
+Code for steps 1-9 is written and tested (unit, Worker and browser tests with a fake camera). Step 0 ran on a real camera: hidden tabs keep recording, and the recorder now uses 30 kbps to stay under 150 MB per 10 hours. The capture style for now is 1 frame per second (see "Motion-aware recording"). Still to do with you: the Cloudflare sign-up and first deploy, the SFU app and its secret, the three-device test in step 4, real voices for subtitles, a 1-hour timelapse check, demo footage and the README clip.
 
 ## What it is
 
@@ -248,7 +248,7 @@ You'll study with the tab hidden behind other windows, where browsers slow pages
 - [x] Build a bare test page that records the real camera.
 - [x] Record 30 minutes in Chrome with the tab hidden and the window minimized for part of it.
 - [x] From the same camera, save three styles: (a) 1 frame per 5s, (b) 1fps, (c) a 3s clip every 30s.
-- [ ] Note the file sizes, then choose the style by watching all three.
+- [x] Note the file sizes, then choose the style by watching all three. At 50 kbps, 10 hours projected to 14 MB (a), 211 MB (b) and 103 MB (c). Both (b) and (c) were fun to watch. Chosen for now: (b), since lowered to 30 kbps, about 127 MB if size follows bitrate.
 
 **Done when:** no gap is longer than 3 seconds in the 1fps recording, its size projects to under 150 MB per 10 hours, and you've picked a style.
 
@@ -334,6 +334,19 @@ Bugs found while reviewing the code:
 - [x] Subtitles drifted from the video after a reconnect or time offline.
 
 **Done when:** each item has an automated test, except the real laptop test. Not covered by a test yet: the screen staying awake and subtitle timing.
+
+### Motion-aware recording *(research until 2026-12-23, build nothing before then)*
+
+The idea: let the recording choose its own pace. Take more frames when something happens (stretching, laughing, a page turning) and hold still when nothing does. It would combine what was fun about 1 frame per second and about the 3-second clips.
+
+Until then the app stays at a steady 1 frame per second. Questions for the research:
+
+- **What decides?** Compare the difference between small grayscale frames (no model, almost free) with a person or pose model in the browser (better judgement, more battery). Try the simple one first.
+- **What must not change?** Playback time. A recorded minute still has to last a minute and unlock a minute, so frames may be unevenly spaced but never sped up. Check that the player, timelapse and server limits accept uneven spacing.
+- **What does it cost?** Stay under 150 MB per 10 hours, 2 MB per piece, and the battery result of the 3-hour laptop test.
+- **What goes wrong?** Flickering light, a fan, a pet or a moving background counting as action. Blur must still apply before anything is measured or saved.
+
+**Done when:** the same 30 minutes, recorded steady and motion-aware, can be watched side by side, and one is chosen.
 
 ### Later
 
