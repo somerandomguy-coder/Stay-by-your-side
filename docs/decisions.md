@@ -54,7 +54,7 @@ A stranger could still use up the shared 8 GB. That pauses new uploads for every
 
 - **The 4am day uses the room's timezone**, and a session keeps the day it started, so studying past midnight (or past 4am) stays one day. Daylight-saving days are 23 or 25 hours long, and tests cover both.
 - **Uploads are live-only:** only the device currently recording may upload, each piece is at most 62 s and 2 MB, and total recorded time can't exceed real time since the session started (plus one minute of slack). A determined person could fake a camera, and that's accepted.
-- **When a live friend leaves**, their tile says "left after 2h" instead of replaying what you just watched. If you were partway through their recording before they arrived, it continues from there.
+- **When a live friend leaves** and you saw more than half of their session, their tile says "left after 2h" instead of replaying it, with a button to get the recording anyway. If you were partway through their recording before they arrived, it continues from there.
 - **Subtitles appear only on recordings**, not on live video, after a visible "subtitles are being saved" notice. The browser sends 16 kHz mono WAV clips of up to 30 seconds. Text is kept and audio never is.
 - **Firefox** has no `MediaStreamTrackProcessor`, so it draws the camera to a bitmap on a timer and shows a warning that recording may stop while the tab is hidden.
 - **Configuration** uses `cloudflare.config.ts` (the current Cloudflare format). The Vite plugin no longer reads `wrangler.jsonc`.

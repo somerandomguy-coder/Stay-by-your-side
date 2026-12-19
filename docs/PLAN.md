@@ -375,7 +375,7 @@ A fake clock is available only in the test environment, never in production.
 
 ## Choices I made that you haven't confirmed
 
-1. When a live friend leaves, their tile shows "left after 2h" rather than replaying what you just watched. If you were partway through their recording before they arrived, it continues from there.
+1. When a friend leaves and you watched more than half of their session live, their tile shows "left after 2h" rather than replaying it, with a button to study with the recording anyway. Otherwise you get their recording. If you were partway through their recording before they arrived, it continues from there.
 2. Subtitles appear only on recordings, not on live video.
 3. A first arrival sees at most 5 recordings by default.
 4. Playback never shows the total length, so the ending is a surprise.

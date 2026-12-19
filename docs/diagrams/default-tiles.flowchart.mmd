@@ -12,7 +12,7 @@ flowchart TD
     live --> views
     brk --> views
     reel --> views
-    views[Apply your own additions and removals] --> left{Recording of someone you just watched live?}
-    left -- "yes, and you weren't partway through it" --> leftCard["Card: Linh left after 2h"]
+    views[Apply your own additions and removals] --> left{Did you watch more than half of it live?}
+    left -- "yes, and you weren't partway through it" --> leftCard["Card: Linh left after 2h, with a button for the recording"]
     left -- no --> show([Show tiles, recordings labelled 'from yesterday' etc.])
     leftCard --> show

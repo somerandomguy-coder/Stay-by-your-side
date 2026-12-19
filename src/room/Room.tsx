@@ -173,9 +173,18 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
 
   // ---------- who left, who we were watching ----------
 
-  const seenLive = useRef(new Set<string>());
+  // How long we really watched each friend's live video. Being in the room together isn't enough: live
+  // video may be off, or they may have left just as we arrived.
+  const watchedLive = useRef(new Map<string, { ms: number; since: number | null }>());
+  const [replay, setReplay] = useState<string[]>([]); // friends whose recording we asked for anyway
   const progress = useRef(new Map<string, { pos: number; ended: boolean }>());
-  if (state) for (const tile of state.tiles) if (tile.kind === 'live') seenLive.current.add(tile.memberId);
+  if (state) for (const m of state.members) {
+    const w = watchedLive.current.get(m.id) ?? { ms: 0, since: null };
+    const now = state.liveEnabled && m.id !== state.me.id && m.online && m.camera && !m.onBreak && !!m.tracks.video;
+    if (now && w.since === null) w.since = Date.now();
+    if (!now && w.since !== null) { w.ms += Date.now() - w.since; w.since = null; }
+    watchedLive.current.set(m.id, w);
+  }
 
   const memberOf = (id: string): MemberState | undefined => state?.members.find((m) => m.id === id);
   const serverOffset = state ? state.now - receivedAt.current : 0;
@@ -237,10 +246,14 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
           }
           const key = `${m.id}/${tile.dayKey}`;
           const p = progress.current.get(key);
-          // A friend we watched live just left: say so, rather than replaying what we just saw.
+          // A friend we watched live for most of their session just left: say so, rather than replaying it.
           // If we were partway through their recording before they arrived, it continues from there.
-          if (tile.dayKey === state.today && seenLive.current.has(m.id) && !(p && p.pos > 0 && !p.ended)) {
-            return <div className="tile" key={'left' + m.id}><div className="ending">{t('leftAfter', { name: m.name, time: duration(m.todayRecordedMs) })}</div></div>;
+          const sawMost = (watchedLive.current.get(m.id)?.ms ?? 0) > m.todayRecordedMs / 2;
+          if (tile.dayKey === state.today && sawMost && !replay.includes(m.id) && !(p && p.pos > 0 && !p.ended)) {
+            return <div className="tile" key={'left' + m.id}><div className="ending">
+              {t('leftAfter', { name: m.name, time: duration(m.todayRecordedMs) })}
+              <button onClick={() => setReplay([...replay, m.id])}>{t('watchAnyway')}</button>
+            </div></div>;
           }
           return (
             <ReelTile key={'r' + key} roomId={room.id} memberId={m.id} dayKey={tile.dayKey} name={m.name} label={labelFor(tile.dayKey)}

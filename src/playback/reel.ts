@@ -165,7 +165,7 @@ export class ReelPlayer {
       if (!l || this.disposed) return;
       const t = Math.max(0, Math.min((pos - current.startMs) / 1000, current.durationMs / 1000 - 0.001));
       const wrapped = await l.sink.getCanvas(t);
-      if (!wrapped) return;
+      if (!wrapped || this.disposed) return;
       const ctx = this.canvas.getContext('2d')!;
       if (wrapped.timestamp !== this.shownTs || current.id !== this.shownPiece) {
         // Cross-fade from the previous frame so 1 fps looks calm instead of jumpy.
@@ -182,6 +182,8 @@ export class ReelPlayer {
       ctx.drawImage(wrapped.canvas as CanvasImageSource, 0, 0, this.canvas.width, this.canvas.height);
       ctx.globalAlpha = 1;
       if (k >= 1) this.fade = null;
+    } catch {
+      // The piece was closed while its frame was being decoded: the next frame tries again.
     } finally {
       this.drawing = false;
     }
