@@ -1,0 +1,37 @@
+%% Locked playback: a friend's recording moves only as fast as you study
+sequenceDiagram
+    autonumber
+    actor V as Viewer
+    participant T as Reel tile (browser)
+    participant W as Worker
+    participant R as Room object
+    participant S as R2
+
+    V->>T: Start studying (camera on)
+    loop every 20 s, sooner near the end of what it has
+        T->>W: GET /reels/:member/:day/next?from=ms
+        W->>R: next(...)
+        R->>R: First time? save base_active_ms = viewer active time
+        R->>R: unlocked = viewer active_ms (or paused_at_ms) - base_active_ms
+        R->>R: Release normal pieces up to unlocked + 2 min, the final piece only at unlocked
+        R-->>T: {pieces with their subtitle lines, end, unlockedMs}
+    end
+    T->>W: GET /pieces/:id
+    W->>R: getPiece
+    alt released to this viewer
+        R->>S: get
+        S-->>T: MP4 bytes
+    else locked or missing
+        R-->>T: 404 not_yet (same answer either way)
+    end
+    T->>T: Draw the frame at the viewer's position, cross-fade, show the current line
+    opt viewer pauses or takes a break
+        Note over T,R: active_ms stops, so the recording stops too
+    end
+    opt the friend comes back live
+        Note over T,R: paused_at_ms is set, and their live video takes the tile. When they leave, the recording continues from the same moment.
+    end
+    opt final piece reached, 2 min or more after the friend stopped
+        T->>V: Last frame stays: "Linh finished after 4h. Linh will know you stayed."
+        Note over R: Linh's next room state lists the viewer, the time and that they stayed to the end
+    end

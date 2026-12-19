@@ -1,0 +1,86 @@
+%% SQLite schema inside each Room Durable Object (worker/room.ts SCHEMA)
+erDiagram
+    ROOM ||--o{ MEMBER : has
+    MEMBER ||--o{ DEVICE : "signs in on"
+    MEMBER ||--o| PRESENCE : "is online as"
+    MEMBER ||--o{ STUDY_DAY : studies
+    STUDY_DAY ||--o{ PIECE : "recorded as"
+    STUDY_DAY ||--o{ LINE : "subtitled by"
+    MEMBER ||--o{ VIEW : "watches with"
+    STUDY_DAY ||--o{ VIEW : "is watched in"
+    MEMBER ||--o| ATTEMPT : "PIN tries"
+
+    ROOM {
+        int key PK "always 1"
+        string room_id "128-bit random"
+        string name
+        string password_hash "nullable, PBKDF2"
+        string timezone
+        string language "en|vi|zh"
+        int last_used_at "idle 30 days deletes"
+        int demo "public demo flag"
+    }
+    MEMBER {
+        string id PK
+        string name UK "case-insensitive"
+        string pin_hash "null after reset"
+        int is_owner
+        string language "personal, nullable"
+        int removed_at "nullable"
+    }
+    DEVICE {
+        string token_hash PK "SHA-256 of cookie"
+        string member_id FK
+    }
+    PRESENCE {
+        string member_id PK, FK
+        string session_day
+        int active_since "null when not active"
+        int active_end_at
+        int ended_by_disconnect
+        int camera
+        int on_break
+        string status "coffee|food|walk|sleep"
+        string recorder_device "only device allowed to upload"
+        string tracks "SFU track refs"
+    }
+    STUDY_DAY {
+        string member_id PK, FK
+        string day_key PK "starts 4am room time"
+        int started_at
+        int active_ms "drives unlocking"
+        int recorded_ms
+        int rank "1st, 2nd... after 1 minute"
+        int speech_ms "capped at 2h"
+    }
+    PIECE {
+        string id PK "client UUID, retry-safe"
+        string member_id FK
+        string day_key FK
+        int start_ms "position in the day"
+        int duration_ms "max 62s"
+        string r2_key
+        string codec
+    }
+    LINE {
+        int id PK
+        string member_id FK
+        string day_key FK
+        int at_ms
+        string text
+    }
+    VIEW {
+        string viewer_id PK, FK
+        string viewer_day PK
+        string member_id PK, FK
+        string day_key PK
+        int base_active_ms "viewer active time when added"
+        int paused_at_ms "nullable, set while the friend is live or it is removed"
+        int added
+        int hidden
+    }
+    ATTEMPT {
+        string key PK "pin:memberId"
+        int count
+        int locked_until
+    }

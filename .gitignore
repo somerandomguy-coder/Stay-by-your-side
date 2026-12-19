@@ -1,0 +1,20 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+test-results/
+playwright-report/
+*.local
+*.editor.html
+# never commit recordings of real people
+*.mp4
+*.webm
+camera-test-results/
+
+.dev.vars*
+.env*
+!.env.example
+.cloudflare/
+!.dev.vars.example

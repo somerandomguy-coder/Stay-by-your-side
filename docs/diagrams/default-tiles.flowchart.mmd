@@ -1,0 +1,18 @@
+%% Who you see: default tiles (shared/tiles.ts) plus the page's own "left after" rule (Room.tsx)
+flowchart TD
+    start([Room state changes]) --> today{Did anyone else start before you today?}
+    today -- no --> first["You're first today: everyone's latest day, newest first, up to 5. They stay when friends arrive."]
+    first --> later[Friends who arrive after you replace only their own recording]
+    later --> each
+    today -- yes --> each[For each person who studied today, in arrival order]
+    each --> online{Online now?}
+    online -- live --> live[Live video tile]
+    online -- on a break --> brk[Break card: name, timer, status]
+    online -- no --> reel[Their recording from today]
+    live --> views
+    brk --> views
+    reel --> views
+    views[Apply your own additions and removals] --> left{Recording of someone you just watched live?}
+    left -- "yes, and you weren't partway through it" --> leftCard["Card: Linh left after 2h"]
+    left -- no --> show([Show tiles, recordings labelled 'from yesterday' etc.])
+    leftCard --> show

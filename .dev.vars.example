@@ -1,0 +1,5 @@
+# Copy to .dev.vars for local live video. Never commit .dev.vars.
+SFU_APP_ID=
+SFU_APP_TOKEN=
+TURN_APP_ID=
+TURN_APP_TOKEN=

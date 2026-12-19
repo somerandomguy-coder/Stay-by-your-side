@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "preferences": {
+    "erd": "mermaid-erd",
+    "architecture": "mermaid-flowchart"
+  },
+  "ignore": [
+    "test/**",
+    "e2e/**",
+    "tools/**",
+    "docs/**",
+    "**/*.css",
+    "index.html",
+    "package.json",
+    "*.config.ts",
+    "!cloudflare.config.ts",
+    "tsconfig*.json",
+    "src/main.tsx",
+    "src/api.ts",
+    "src/i18n.ts",
+    "src/room/useWakeLock.ts",
+    "worker/env.d.ts",
+    ".github/**"
+  ],
+  "diagrams": [
+    {
+      "id": "system-architecture",
+      "title": "System architecture",
+      "type": "mermaid-flowchart",
+      "file": "docs/diagrams/system-architecture.flowchart.mmd",
+      "description": "Browser parts, the Worker, the Room object, R2, Workers AI and the SFU, and how data flows between them.",
+      "sources": [
+        "cloudflare.config.ts",
+        "worker/index.ts",
+        "src/live/live.ts",
+        "src/recorder/recorder.ts",
+        "src/playback/reel.ts",
+        "src/speech/speech.ts",
+        "src/live/LiveTile.tsx",
+        "src/camera/blur.ts"
+      ],
+      "sources_hash": "sha256:01da8de336fd9739"
+    },
+    {
+      "id": "room-data",
+      "title": "Room data (SQLite in each Room object)",
+      "type": "mermaid-erd",
+      "file": "docs/diagrams/room-data.erd.mmd",
+      "description": "Every table the Room Durable Object keeps, with keys and the columns the rules depend on.",
+      "sources": [
+        "worker/room.ts"
+      ],
+      "sources_hash": "sha256:08ea0a0bfa70350e"
+    },
+    {
+      "id": "join-and-presence",
+      "title": "Joining a room and staying present",
+      "type": "mermaid-sequence",
+      "file": "docs/diagrams/join-and-presence.sequence.mmd",
+      "description": "Room link, name and PIN, device cookie, origin check, the 6-person limit and presence updates.",
+      "sources": [
+        "worker/index.ts",
+        "worker/room.ts",
+        "src/pages/RoomPage.tsx",
+        "src/room/useRoomSocket.ts",
+        "shared/protocol.ts",
+        "src/pages/Home.tsx",
+        "worker/crypto.ts"
+      ],
+      "sources_hash": "sha256:e450cc0e47b0ee7c"
+    },
+    {
+      "id": "recording-upload",
+      "title": "Recording and upload",
+      "type": "mermaid-sequence",
+      "file": "docs/diagrams/recording-upload.sequence.mmd",
+      "description": "Camera frames to 1-minute pieces, the IndexedDB queue, upload checks and storage.",
+      "sources": [
+        "src/recorder/**",
+        "worker/room.ts",
+        "shared/limits.ts"
+      ],
+      "sources_hash": "sha256:fa78d014c87ebcfb"
+    },
+    {
+      "id": "locked-playback",
+      "title": "Locked playback",
+      "type": "mermaid-sequence",
+      "file": "docs/diagrams/locked-playback.sequence.mmd",
+      "description": "How a friend's recording is released only as fast as the viewer studies.",
+      "sources": [
+        "src/playback/**",
+        "shared/unlock.ts",
+        "worker/room.ts"
+      ],
+      "sources_hash": "sha256:5425b6c90176912e"
+    },
+    {
+      "id": "presence-state",
+      "title": "Presence and active time",
+      "type": "mermaid-state",
+      "file": "docs/diagrams/presence.state.mmd",
+      "description": "Offline, watching, studying, on a break and the 2-minute reconnect grace.",
+      "sources": [
+        "worker/room.ts",
+        "src/room/Room.tsx",
+        "src/breaks/BreakScene.tsx"
+      ],
+      "sources_hash": "sha256:ba5073461095c084"
+    },
+    {
+      "id": "study-day-state",
+      "title": "A study day's lifecycle",
+      "type": "mermaid-state",
+      "file": "docs/diagrams/study-day.state.mmd",
+      "description": "From first active moment to rank badge, finishing, deletion and expiry.",
+      "sources": [
+        "worker/room.ts",
+        "shared/retention.ts",
+        "shared/day.ts"
+      ],
+      "sources_hash": "sha256:39ad3716afad2859"
+    },
+    {
+      "id": "default-tiles",
+      "title": "Who you see",
+      "type": "mermaid-flowchart",
+      "file": "docs/diagrams/default-tiles.flowchart.mmd",
+      "description": "Default tiles for first and later arrivals, your own changes, and the 'left after' card.",
+      "sources": [
+        "shared/tiles.ts",
+        "src/room/Room.tsx"
+      ],
+      "sources_hash": "sha256:1ab89e13ee929e9a"
+    },
+    {
+      "id": "daily-cleanup",
+      "title": "Daily cleanup at 4am",
+      "type": "mermaid-flowchart",
+      "file": "docs/diagrams/daily-cleanup.flowchart.mmd",
+      "description": "The per-room alarm: idle rooms, short days, 7- and 30-day retention.",
+      "sources": [
+        "worker/room.ts",
+        "shared/retention.ts"
+      ],
+      "sources_hash": "sha256:603f1cea26f4928f"
+    },
+    {
+      "id": "roles",
+      "title": "Who can do what",
+      "type": "mermaid-flowchart",
+      "file": "docs/diagrams/roles.flowchart.mmd",
+      "description": "Use cases for the room creator, friends with and without a camera, and demo visitors.",
+      "sources": [
+        "worker/index.ts",
+        "src/room/Room.tsx",
+        "src/pages/Demo.tsx",
+        "src/room/Company.tsx",
+        "src/timelapse.ts"
+      ],
+      "sources_hash": "sha256:633b26d1c70abed0"
+    }
+  ]
+}

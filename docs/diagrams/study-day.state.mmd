@@ -1,0 +1,23 @@
+%% Lifecycle of one person's study day and its recording (study_day row + pieces)
+stateDiagram-v2
+    direction LR
+    [*] --> Started: first active moment of a new session
+    Started --> Recording: first piece uploaded
+    Recording --> Ranked: 1 minute recorded, gets 1st/2nd/... badge
+    Ranked --> Ranked: more pieces
+    Recording --> Finished: session ends under 1 minute
+    Ranked --> Finished: 2 min after stopping or leaving (a break doesn't count)
+    Finished --> Ranked: person studies again the same day
+    Finished --> Discarded: next 4am cleanup, under 1 minute
+    Finished --> Expired: 7 days old, or 30 days if their latest day
+    Ranked --> Cleared: owner deletes recording
+    Finished --> Cleared: owner deletes recording
+    Discarded --> [*]
+    Expired --> [*]
+
+    state "Cleared: pieces and lines gone, rank badge kept" as Cleared
+    note right of Expired
+        R2 objects deleted first, then rows.
+        An R2 lifecycle rule (35 days, set up on the bucket) is the safety net.
+        Whole room deleted after 30 idle days.
+    end note

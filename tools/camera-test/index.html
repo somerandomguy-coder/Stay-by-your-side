@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Camera test (step 0)</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; color: #222; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  video { width: 320px; height: 180px; background: #111; border-radius: 8px; transform: scaleX(-1); }
+  .row { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+  button { font-size: 16px; padding: 10px 18px; border-radius: 8px; border: 1px solid #888; cursor: pointer; }
+  button.primary { background: #1f6feb; color: white; border-color: #1f6feb; }
+  .big { font-size: 40px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  table { border-collapse: collapse; margin-top: 8px; }
+  td, th { padding: 4px 12px 4px 0; text-align: left; }
+  .phase { padding: 6px 10px; border-radius: 6px; margin: 2px 0; }
+  .phase.now { background: #fff3c4; font-weight: 600; }
+  .ok { color: #137333; } .bad { color: #b3261e; }
+  .muted { color: #666; font-size: 13px; }
+  pre { background: #f4f4f4; padding: 10px; overflow: auto; font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>Camera test</h1>
+<p class="muted">Records your camera three ways at once for 30 minutes, then saves the files and a report to <b>Desktop\camera-test-results</b>. Nothing is uploaded anywhere.</p>
+
+<div class="row">
+  <video id="preview" autoplay muted playsinline></video>
+  <div>
+    <div class="big" id="clock">00:00</div>
+    <div id="status" class="muted">Not started</div>
+    <p>
+      <button class="primary" id="startBtn">Start 30-minute test</button>
+      <button id="stopBtn" disabled>Stop and save now</button>
+    </p>
+    <label><input type="checkbox" id="rtc"> Hold a WebRTC connection (only for the second try, if the first one fails)</label><br>
+    <label><input type="checkbox" id="notify" checked> Send a notification when it's time to change what you do</label>
+  </div>
+</div>
+
+<h3>What to do (follow the notifications)</h3>
+<div id="phases"></div>
+
+<h3>Live numbers</h3>
+<table>
+  <tr><th>Camera frames received</th><td id="raw">-</td></tr>
+  <tr><th>Frames kept (a / b / c)</th><td id="kept">-</td></tr>
+  <tr><th>Longest gap in the 1 fps recording</th><td id="gap">-</td></tr>
+</table>
+
+<div id="result"></div>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>

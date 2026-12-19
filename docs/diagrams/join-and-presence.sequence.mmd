@@ -1,0 +1,41 @@
+%% Joining a room and staying present: names, PINs, the device cookie and the presence socket
+sequenceDiagram
+    autonumber
+    actor U as Friend
+    participant B as Browser
+    participant W as Worker
+    participant R as Room object
+
+    U->>B: Open hard-to-guess room link
+    B->>W: GET /api/rooms/:id/me (cookie, if any)
+    W->>R: me(token)
+    alt device already signed in
+        R-->>B: room + me
+    else no valid cookie
+        R-->>B: 401
+        U->>B: Name, PIN, password if the room has one
+        B->>W: POST /join {name, pin, password}
+        Note over W: Origin must match for every write and the socket
+        W->>R: join(...)
+        alt new name
+            R->>R: Save member with salted PIN hash
+        else name taken
+            R->>R: Check PIN (5 wrong tries lock it 15 min)
+        else removed by creator
+            R-->>B: 403 removed
+        end
+        R-->>W: device token
+        W-->>B: Set-Cookie (HttpOnly, Secure, SameSite, room path)
+    end
+    B->>W: GET /ws (Upgrade)
+    W->>R: forward
+    alt 6 others already online
+        R-->>B: full, close
+    else room has space
+        R-->>B: room state (members, tiles, my active time)
+    end
+    loop on every change
+        B->>R: state {camera, onBreak, status, mic, recorder, tracks}
+        R->>R: Update presence and active_ms
+        R-)B: fresh state for each person
+    end

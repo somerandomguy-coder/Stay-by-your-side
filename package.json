@@ -1,0 +1,53 @@
+{
+  "name": "stay-by-your-side",
+  "version": "0.1.0",
+  "description": "A study-with-me room for a small group of friends.",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "deploy": "vite build && cf deploy --prebuilt",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "cf workers types && tsc -p tsconfig.app.json && tsc -p tsconfig.worker.json && tsc -p tsconfig.node.json",
+    "e2e": "playwright test",
+    "types": "cf workers types"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/somerandomguy-coder/Stay-by-your-side.git"
+  },
+  "license": "MIT",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/somerandomguy-coder/Stay-by-your-side/issues"
+  },
+  "homepage": "https://github.com/somerandomguy-coder/Stay-by-your-side#readme",
+  "dependencies": {
+    "hono": "^5.0.3",
+    "mediabunny": "^1.66.8",
+    "partytracks": "^0.0.56",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.0",
+    "@cloudflare/vitest-plugin": "^1.13.0",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "cf": "^1.2.0",
+    "fake-indexeddb": "^6.2.9",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.176.0"
+  },
+  "private": true
+}

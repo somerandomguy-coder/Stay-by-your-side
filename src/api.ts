@@ -1,0 +1,40 @@
+import type { ApiError, Me, RoomInfo } from '../shared/protocol';
+
+export class ApiFailure extends Error {
+  constructor(public error: ApiError | string, public status: number, public retryAfterMs?: number) { super(error); }
+}
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await fetch(path, {
+    method, credentials: 'same-origin',
+    headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiFailure(data.error ?? 'error', res.status, data.retryAfterMs);
+  return data as T;
+}
+
+export const api = {
+  createRoom: (b: { name: string; creatorName: string; pin: string; password?: string; timezone: string; language: string }) =>
+    call<{ roomId: string; me: Me }>('POST', '/api/rooms', b),
+  info: (id: string) => call<RoomInfo>('GET', `/api/rooms/${id}`),
+  me: (id: string) => call<{ room: RoomInfo; me: Me }>('GET', `/api/rooms/${id}/me`),
+  join: (id: string, b: { name: string; pin?: string; password?: string }) => call<{ me: Me }>('POST', `/api/rooms/${id}/join`, b),
+  setLanguage: (id: string, language: string) => call('POST', `/api/rooms/${id}/language`, { language }),
+  setView: (id: string, memberId: string, dayKey: string, action: 'add' | 'remove') => call('POST', `/api/rooms/${id}/views`, { memberId, dayKey, action }),
+  deleteReel: (id: string, memberId: string, dayKey: string) => call('DELETE', `/api/rooms/${id}/reels/${memberId}/${dayKey}`),
+  myLines: (id: string, dayKey: string) => call<{ lines: { id: number; atMs: number; text: string }[] }>('GET', `/api/rooms/${id}/my/${dayKey}/lines`),
+  deleteLine: (id: string, lineId: number) => call('DELETE', `/api/rooms/${id}/lines/${lineId}`),
+  resetPin: (id: string, memberId: string) => call('POST', `/api/rooms/${id}/admin/reset-pin`, { memberId }),
+  remove: (id: string, memberId: string) => call('POST', `/api/rooms/${id}/admin/remove`, { memberId }),
+  setDemo: (id: string, enabled: boolean) => call('POST', `/api/rooms/${id}/admin/demo`, { enabled }),
+  deleteRoom: (id: string) => call('DELETE', `/api/rooms/${id}/admin/room`),
+  speech: async (id: string, dayKey: string, atMs: number, durationMs: number, wav: ArrayBuffer) => {
+    const res = await fetch(`/api/rooms/${id}/speech`, {
+      method: 'POST', body: wav, credentials: 'same-origin',
+      headers: { 'Content-Type': 'audio/wav', 'X-Day-Key': dayKey, 'X-At-Ms': String(Math.round(atMs)), 'X-Duration-Ms': String(durationMs) },
+    });
+    return res.ok;
+  },
+};

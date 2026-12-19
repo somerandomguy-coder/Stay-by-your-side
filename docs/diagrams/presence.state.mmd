@@ -1,0 +1,26 @@
+%% A person's presence and what counts as active study time (Room.updatePresence)
+stateDiagram-v2
+    direction LR
+    [*] --> Offline
+    Offline --> Watching: socket opens
+    Watching --> Studying: camera on
+    Studying --> OnBreak: take a break
+    OnBreak --> Studying: back to studying
+    Studying --> Watching: camera off / stop
+    OnBreak --> Watching: stop
+    Studying --> Dropped: socket closes
+    OnBreak --> Offline: socket closes
+    Watching --> Offline: socket closes
+    Dropped --> Studying: back within 2 min [gap counts as studied]
+    Dropped --> Offline: gone over 2 min
+
+    state "Watching (camera off)" as Watching
+    state "Studying: active_ms grows, recording runs, live video on if a friend is here" as Studying
+    state "On a break: break card, nothing recorded or unlocked" as OnBreak
+    state "Dropped connection" as Dropped
+
+    note right of Studying
+        A new session (and study day) starts only after
+        2 min disconnected or 3 h inactive.
+        A session keeps the day it started, even past 4am.
+    end note

@@ -1,0 +1,52 @@
+# Decision notes
+
+## Why 1 frame per second
+
+The product needs a recording that runs for 10 hours, plays at real speed, and costs almost nothing to store. Studying is mostly sitting still, so motion between frames adds little. With a cross-fade between frames, 1 fps looks calm rather than jumpy.
+
+Step 0 measured it on a real camera in Chrome, with the tab hidden or minimized for 19 of 30 minutes. The longest gap was 1.1 seconds, so hidden tabs don't stop the recording, and the WebRTC workaround isn't needed. At 50 kbps a 10-hour day came to about 211 MB, over the 150 MB budget, so the app records at 30 kbps (about 127 MB). One frame every 5 seconds is much smaller (14 MB) but loses the feeling of someone being there. A 3-second clip every 30 seconds (103 MB) looks lively, but it doesn't fit real-speed playback: each clip would be followed by 27 seconds of stillness.
+
+The recorder runs in a Web Worker. It reads frames with `MediaStreamTrackProcessor`, encodes them with WebCodecs through mediabunny, and cuts a standalone MP4 piece, starting with a keyframe, every 60 seconds of active time. Pieces wait in IndexedDB until the server confirms them, so a refresh or 5 minutes offline loses nothing.
+
+## Why one Durable Object per room
+
+Someone has to know who is in the room right now, whose camera is on and who is on a break, and to count everyone's study time precisely. A Durable Object is a single place for that: presence, active time, the unlock rule and the room's SQLite data all live together, with no races between servers. It hibernates its WebSockets when idle, so a quiet room costs nothing. Each room is isolated, so deleting a room is one `deleteAll` plus its R2 prefix. A separate database (D1) would only be needed for public room search, which v1 doesn't have.
+
+Active time is written only when someone's state changes (camera on or off, break, disconnect), never every second. A disconnect under 2 minutes still counts, so flaky Wi-Fi doesn't cost study time.
+
+## Why an SFU for live video
+
+With 6 people in a mesh, each laptop would upload its camera 5 times for up to 10 hours, which means battery, heat and bandwidth. Through Cloudflare's Realtime SFU, each person uploads once (360p, 15 fps, at most 300 kbps) and the SFU fans it out. The Worker passes SFU requests through only for members of the room, so the SFU secret never reaches a browser. Nothing is sent while nobody else is in the room: most study time is solo, so that is where the battery and bandwidth go. It stops 15 seconds after the last friend leaves, so a page refresh doesn't interrupt it. The SFU drops a silent track after 30 seconds, so a break unpublishes the camera and coming back publishes a new track.
+
+## How the unlock rule works
+
+The room object tracks each person's `active_ms` for the day: connected, camera on, not on a break. When you first see a friend's recording, the server saves your current `active_ms` as that view's starting point (`base_active_ms`). From then on:
+
+```
+unlocked_ms = your active_ms - base_active_ms
+normal piece: released when piece.start_ms <= unlocked_ms + 2 minutes
+final piece:  released when piece.start_ms <= unlocked_ms
+```
+
+The 2-minute look-ahead lets playback stay smooth. The final piece waits until you reach it, so you can't tell how long the recording is. A locked piece and a missing piece get the same "not yet" answer. Subtitles and the "this is the end" flag only arrive with their released piece. The server enforces all of this; the browser only draws.
+
+While a friend is live, their video takes the place of their recording. The server notes your active time at that moment (`paused_at_ms`) and shifts the starting point when they leave, so the recording continues from the same moment instead of skipping ahead.
+
+A recording counts as finished 2 minutes after its owner stops, not immediately: that covers a reconnect and the last upload. A break doesn't finish it.
+
+## Why the room tells you who stayed
+
+A recording can't notice who is watching, which is the main weakness of recorded company compared with a live partner. The server already knows how far each viewer got, so it tells the person in the recording: "Nam studied with your recording for 3h, and stayed to the end." Only that person sees it, viewers are told it's shared, and nothing is ranked or counted up, because streaks and leaderboards are what people complain about in similar apps.
+
+## Smaller choices
+
+- **Blur covers the whole picture.** It shrinks each frame to 32 pixels wide and stretches it back. That works in every browser and can't miss a face the way detection can. It happens in the browser before recording or sending, and until the blurred copy is ready nothing is shown or sent.
+- **Every copy of the camera track is stopped** on Stop, on leaving and on being removed. One forgotten copy keeps the camera light on, so the browser tests check all of them.
+- **Subtitles are placed by recorded time**, not study time: study time also counts short disconnects, and doesn't count time offline, so the two drift apart.
+
+- **The 4am day uses the room's timezone**, and a session keeps the day it started, so studying past midnight (or past 4am) stays one day. Daylight-saving days are 23 or 25 hours long, and tests cover both.
+- **Uploads are live-only:** only the device currently recording may upload, each piece is at most 62 s and 2 MB, and total recorded time can't exceed real time since the session started (plus one minute of slack). A determined person could fake a camera, and that's accepted.
+- **When a live friend leaves**, their tile says "left after 2h" instead of replaying what you just watched. If you were partway through their recording before they arrived, it continues from there.
+- **Subtitles appear only on recordings**, not on live video, after a visible "subtitles are being saved" notice. The browser sends 16 kHz mono WAV clips of up to 30 seconds. Text is kept and audio never is.
+- **Firefox** has no `MediaStreamTrackProcessor`, so it draws the camera to a bitmap on a timer and shows a warning that recording may stop while the tab is hidden.
+- **Configuration** uses `cloudflare.config.ts` (the current Cloudflare format). The Vite plugin no longer reads `wrangler.jsonc`.

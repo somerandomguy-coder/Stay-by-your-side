@@ -1,0 +1,105 @@
+// Starts the recorder worker and feeds it camera frames in whichever way this browser allows.
+import { addPiece, Uploader, type UploadState } from './queue';
+import type { RecorderIn, RecorderOut } from './recorder.worker';
+
+export type FrameMethod = 'stream' | 'track' | 'bitmaps';
+
+type ProcessorCtor = new (o: { track: MediaStreamTrack }) => { readable: ReadableStream<VideoFrame> };
+
+export function frameMethod(): FrameMethod {
+  if ('MediaStreamTrackProcessor' in window) return 'stream'; // Chrome, Edge
+  const ua = navigator.userAgent;
+  if (/Safari\//.test(ua) && !/Chrome|Chromium|Firefox/.test(ua)) return 'track'; // Safari 18+: processor in the worker
+  return 'bitmaps'; // Firefox: draw to a bitmap on a timer; may stop in hidden tabs
+}
+
+export class Recorder {
+  private worker: Worker | null = null;
+  private timer: number | null = null;
+  private video: HTMLVideoElement | null = null;
+  private copy: MediaStreamTrack | null = null; // our own copy of the camera track; it must be stopped too, or the camera stays on
+  readonly uploader: Uploader;
+  readonly method = frameMethod();
+  onUpload: (s: UploadState) => void = () => {};
+  private tick: { pieceMs: number; at: number } | null = null;
+  onError: (msg: string) => void = () => {};
+
+  constructor(private roomId: string, private dayKey: () => string) {
+    this.uploader = new Uploader(roomId);
+    this.uploader.onChange = (s) => this.onUpload(s);
+    this.uploader.kick(); // anything left over from before a refresh
+  }
+
+  start(track: MediaStreamTrack, blur: boolean) {
+    if (this.worker) return;
+    const worker = new Worker(new URL('./recorder.worker.ts', import.meta.url), { type: 'module' });
+    this.worker = worker;
+    worker.onmessage = (e: MessageEvent<RecorderOut>) => this.onMessage(e.data);
+    const { width = 640, height = 360 } = track.getSettings();
+    const send = (m: RecorderIn, t: Transferable[] = []) => worker.postMessage(m, t);
+
+    if (this.method === 'stream') {
+      const Processor = (window as unknown as { MediaStreamTrackProcessor: ProcessorCtor }).MediaStreamTrackProcessor;
+      this.copy = track.clone();
+      const readable = new Processor({ track: this.copy }).readable;
+      send({ type: 'init', source: 'stream', readable, width, height, blur }, [readable as unknown as Transferable]);
+    } else if (this.method === 'track') {
+      const clone = track.clone();
+      send({ type: 'init', source: 'track', track: clone, width, height, blur }, [clone as unknown as Transferable]);
+    } else {
+      send({ type: 'init', source: 'bitmaps', width, height, blur });
+      const video = document.createElement('video');
+      video.muted = true;
+      video.playsInline = true;
+      video.srcObject = new MediaStream([track]);
+      void video.play();
+      this.video = video;
+      this.timer = window.setInterval(async () => {
+        if (video.readyState < 2) return;
+        const bitmap = await createImageBitmap(video);
+        worker.postMessage({ type: 'frame', bitmap } satisfies RecorderIn, [bitmap]);
+      }, 500);
+    }
+  }
+
+  /** Recording runs only while the camera is on and you're not on a break. */
+  setRunning(running: boolean) {
+    this.worker?.postMessage({ type: 'run', running } satisfies RecorderIn);
+  }
+
+  setBlur(on: boolean) {
+    this.worker?.postMessage({ type: 'blur', on } satisfies RecorderIn);
+  }
+
+  /** Recorded time that isn't in the upload queue yet: the piece in progress. */
+  pieceMs() {
+    return this.tick ? this.tick.pieceMs + (performance.now() - this.tick.at) : 0;
+  }
+
+  async stop() {
+    const w = this.worker;
+    if (!w) return;
+    w.postMessage({ type: 'stop' } satisfies RecorderIn);
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    this.copy?.stop();
+    this.copy = null;
+    this.video?.pause();
+    this.video = null;
+    // Give the worker a moment to hand over the last piece.
+    setTimeout(() => w.terminate(), 3000);
+    this.worker = null;
+  }
+
+  private async onMessage(m: RecorderOut) {
+    if (m.type === 'piece') {
+      this.tick = null;
+      await addPiece({ id: m.id, roomId: this.roomId, dayKey: this.dayKey(), durationMs: m.durationMs, codec: m.codec, bytes: m.bytes });
+      this.uploader.kick();
+    } else if (m.type === 'tick') {
+      this.tick = { pieceMs: m.pieceMs, at: performance.now() };
+    } else if (m.type === 'error') {
+      this.onError(m.message);
+    }
+  }
+}

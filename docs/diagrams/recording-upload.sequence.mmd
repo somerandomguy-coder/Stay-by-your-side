@@ -1,0 +1,37 @@
+%% Recording: camera frames become 1-minute pieces that survive refreshes and bad Wi-Fi
+sequenceDiagram
+    autonumber
+    participant C as Camera track
+    participant K as Recorder worker
+    participant Q as IndexedDB queue
+    participant P as Uploader
+    participant W as Worker
+    participant R as Room object
+    participant S as R2
+
+    Note over C,K: Same 640x360 track feeds live video and the recorder
+    loop while camera on and not on a break
+        C->>K: frames (about 15 fps)
+        K->>K: Blur the whole frame if the person chose to
+        K->>K: Keep 1 per second of active time, encode H.264 (VP8/VP9 fallback)
+    end
+    alt 60 s of active time, or a break or stop
+        K->>Q: Finished MP4 piece {id, dayKey, duration}
+    end
+    Q->>P: kick
+    loop oldest piece first
+        P->>W: PUT /pieces/:id (X-Day-Key, X-Duration-Ms, X-Codec)
+        W->>R: putPiece
+        R->>R: Check device is the recorder, at most 62 s and 2 MB, total within real time and 16 h
+        alt accepted
+            R->>S: put rooms/room/member/day/piece.mp4
+            R->>R: start_ms = recorded_ms, rank after the first minute
+            R-->>P: 200 {startMs}
+            P->>Q: remove piece
+        else refused for good (400, 403, 413, 429)
+            R-->>P: error
+            P->>Q: drop piece
+        else offline or server error
+            P->>P: retry with backoff up to 60 s
+        end
+    end

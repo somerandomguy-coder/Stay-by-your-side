@@ -1,0 +1,13 @@
+%% Daily cleanup: one alarm per room at 4am room time (Room.alarm / cleanup)
+flowchart TD
+    alarm([Alarm fires at 4am room time]) --> idle{Unused for 30 days?}
+    idle -- yes --> wipe[Delete every R2 object under rooms/room-id, then all storage] --> gone([Room gone, no new alarm])
+    idle -- no --> days[List study days]
+    days --> pick{For each day}
+    pick -- "under 1 minute and day is over" --> del
+    pick -- "7+ days old, not their latest" --> del
+    pick -- "their latest day, 30+ days old" --> del
+    pick -- keep --> next
+    del{Owner still in a session on that day?} -- yes --> next
+    del -- no --> r2[Delete pieces from R2] --> rows[(Delete piece, line, view, study_day rows)] --> next
+    next[Drop views older than 7 days and expired PIN locks] --> again([Set alarm for the next 4am])

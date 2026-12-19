@@ -1,0 +1,42 @@
+%% Who can do what (use cases by role)
+flowchart LR
+    creator([Room creator])
+    member([Friend with camera])
+    watcher([Friend without camera])
+    visitor([Demo visitor])
+
+    subgraph app [Stay by your side]
+        create[Create room with link, optional password]
+        join[Join with name + PIN]
+        study[Study on camera: recorded, live, rank badge]
+        brk[Take a break with a status]
+        mic[Mic on: talk live, save subtitles]
+        watch[Watch live friends]
+        replay[Watch recordings, unlocked by own study time]
+        stayed[See who studied with your recordings]
+        blur[Blur own camera]
+        curate[Add or remove recordings in own view]
+        mine[Delete own recording or subtitle lines, download timelapse]
+        lang[Pick own language]
+        admin[Reset PINs, remove people, delete room, make demo]
+        demo[Watch demo recordings sped up, no camera]
+    end
+
+    creator --> create
+    creator --> admin
+    creator --> study
+    member --> join
+    member --> study
+    member --> brk
+    member --> mic
+    member --> replay
+    member --> stayed
+    member --> blur
+    member --> curate
+    member --> mine
+    member --> lang
+    member --> watch
+    watcher --> join
+    watcher --> watch
+    watcher -.->|stays still| replay
+    visitor --> demo
