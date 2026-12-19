@@ -148,8 +148,10 @@ export class ReelPlayer {
     const ended = totalMs !== null && pos >= totalMs;
     if (ended) pos = totalMs!;
 
-    // Ask for more when close to the end of what we have, and every 20 seconds anyway.
-    if (!this.end && (now - this.lastPoll > 20_000 || (pos > loadedEnd - 60_000 && now - this.lastPoll > 3000))) void this.poll();
+    // The server hands out 2 minutes ahead, so every 45 seconds is enough. Ask faster only close to the
+    // end of what we have, and only while studying: otherwise nothing new can unlock.
+    const wait = pos > loadedEnd - 45_000 && this.isAdvancing() ? 4000 : 45_000;
+    if (!this.end && now - this.lastPoll > wait) void this.poll();
 
     const current = this.pieces.find((p) => pos >= p.startMs && pos < p.startMs + p.durationMs) ?? (ended ? last : this.lastBefore(pos));
     this.onView({ positionMs: pos, ended, totalMs, line: this.lineAt(pos), waiting: !current });

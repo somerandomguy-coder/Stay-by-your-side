@@ -3,7 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { addDays, dayKey, isValidTimezone, nextDayStart } from '../shared/day';
 import {
-  BREAK_STATUSES, CODECS, DAY_MAX_RECORDED_MS, LANGUAGES, LIVE_BYTES_PER_MS, LIVE_METER_MS, MAX_LIVE, MIN_DAY_MS, PIECE_MAX_BYTES, PIECE_MAX_MS,
+  BREAK_STATUSES, CODECS, DAY_MAX_RECORDED_MS, LANGUAGES, LIVE_BYTES_PER_MS, LIVE_METER_MS, LOOKAHEAD_MS, MAX_LIVE, MIN_DAY_MS, PIECE_MAX_BYTES, PIECE_MAX_MS,
   PIN_LOCK_MS, PIN_MAX_TRIES, RECONNECT_GRACE_MS, RECORDED_SLACK_MS, SESSION_IDLE_MS, SPEECH_MAX_CLIP_MS,
   RETENTION_DAYS, SPEECH_MAX_MS_PER_DAY, type BreakStatus, type Codec, type Language,
 } from '../shared/limits';
@@ -80,13 +80,19 @@ CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
 const validName = (s: unknown): s is string => typeof s === 'string' && s.trim().length >= 1 && s.trim().length <= 30;
 const validPin = (s: unknown): s is string => typeof s === 'string' && /^\d{4,8}$/.test(s);
 
+const COMPANY_FRESH_MS = 5 * 60_000;
+
 export class Room extends DurableObject<Env> {
   private sql: SqlStorage;
+  /** "Who stayed with you" is the most expensive part of the room state, so it's reused for a few minutes. */
+  private company = new Map<string, { at: number; list: CompanyInfo[] }>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.sql.exec(SCHEMA);
+    // Answer keep-alive pings without waking the room.
+    this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
     // Rooms made before `paused_at_ms` existed.
     if (!this.all<{ name: string }>(`SELECT name FROM pragma_table_info('view')`).some((c) => c.name === 'paused_at_ms')) {
       this.sql.exec(`ALTER TABLE view ADD COLUMN paused_at_ms INTEGER`);
@@ -445,6 +451,7 @@ export class Room extends DurableObject<Env> {
     this.ctx.acceptWebSocket(server, [a.member.id]);
     server.serializeAttachment({ memberId: a.member.id, deviceHash: a.deviceHash, state: IDLE_STATE } satisfies Attachment);
     this.touch();
+    this.company.delete(a.member.id); // always up to date when you open the room
     this.refreshPresence(a.member.id);
     this.broadcast();
     return new Response(null, { status: 101, webSocket: client });
@@ -487,8 +494,11 @@ export class Room extends DurableObject<Env> {
   private broadcast(except?: WebSocket) {
     if (!this.room()) return;
     this.meterLive(except);
-    for (const ws of this.ctx.getWebSockets()) {
-      if (ws === except) continue;
+    for (const ws of this.ctx.getWebSockets()) this.sendState(ws, except);
+  }
+
+  private sendState(ws: WebSocket, except?: WebSocket) {
+    if (ws !== except) {
       const att = ws.deserializeAttachment() as Attachment;
       try {
         const state = this.buildState(att.memberId, att.deviceHash, except);
@@ -610,7 +620,13 @@ export class Room extends DurableObject<Env> {
     }
     this.sql.exec(`UPDATE study_day SET recorded_ms = ?, rank = ? WHERE member_id = ? AND day_key = ?`, recorded, rank, a.member.id, input.dayKey);
     this.touch();
-    this.broadcast();
+    // Every minute of everyone's studying ends here, so tell the others only when it changes what they
+    // see: a new rank, or a recording long enough to be listed. Its owner needs the new length each time.
+    if (rank !== day.rank || (startMs < MIN_DAY_MS && recorded >= MIN_DAY_MS)) this.broadcast();
+    else {
+      this.meterLive();
+      for (const ws of this.ctx.getWebSockets(a.member.id)) this.sendState(ws);
+    }
     return { ok: true as const, startMs };
   }
 
@@ -628,6 +644,14 @@ export class Room extends DurableObject<Env> {
 
   /** Who studied with this person's recordings, and for how long. */
   private companyOf(memberId: string, now: number): CompanyInfo[] {
+    const known = this.company.get(memberId);
+    if (known && Math.abs(now - known.at) < COMPANY_FRESH_MS) return known.list;
+    const list = this.readCompany(memberId, now);
+    this.company.set(memberId, { at: now, list });
+    return list;
+  }
+
+  private readCompany(memberId: string, now: number): CompanyInfo[] {
     const rows = this.all<ViewRow & { name: string; recorded_ms: number; viewer_active_ms: number }>(
       `SELECT v.*, m.name, d.recorded_ms, vd.active_ms AS viewer_active_ms FROM view v
        JOIN member m ON m.id = v.viewer_id AND m.removed_at IS NULL
@@ -664,6 +688,17 @@ export class Room extends DurableObject<Env> {
       .map((p) => ({ ...p, id: p.id, startMs: p.start_ms, durationMs: p.duration_ms }));
   }
 
+  /**
+   * Only the pieces this viewer could receive now, plus the last one, which decides where the recording
+   * ends. Reading all 600 pieces of a 10-hour day on every request would use up the free daily reads.
+   */
+  private piecesNear(memberId: string, day: string, fromMs: number, toMs: number) {
+    return this.all<PieceRow>(
+      `SELECT * FROM piece WHERE member_id = ?1 AND day_key = ?2 AND start_ms >= ?3 AND start_ms <= ?4
+       UNION SELECT * FROM (SELECT * FROM piece WHERE member_id = ?1 AND day_key = ?2 ORDER BY start_ms DESC LIMIT 1)`,
+      memberId, day, fromMs, toMs).map((p) => ({ ...p, id: p.id, startMs: p.start_ms, durationMs: p.duration_ms }));
+  }
+
   private withLines(memberId: string, day: string, pieces: ReturnType<Room['piecesOf']>): ReleasedPiece[] {
     if (!pieces.length) return [];
     const from = pieces[0].startMs;
@@ -680,14 +715,14 @@ export class Room extends DurableObject<Env> {
   async next(input: { token: string | null; memberId: string; dayKey: string; fromMs: number }): Promise<{ ok: true; data: NextResponse } | Fail> {
     const a = await this.auth(input.token);
     if (!a) return fail('unauthorized');
-    const pieces = this.piecesOf(input.memberId, input.dayKey);
     if (input.memberId === a.member.id) {
-      return { ok: true, data: { pieces: this.withLines(input.memberId, input.dayKey, pieces.filter((p) => p.startMs >= (input.fromMs || 0))), end: false, unlockedMs: 0 } };
+      return { ok: true, data: { pieces: this.withLines(input.memberId, input.dayKey, this.piecesOf(input.memberId, input.dayKey).filter((p) => p.startMs >= (input.fromMs || 0))), end: false, unlockedMs: 0 } };
     }
     if (!this.one(`SELECT 1 FROM member WHERE id = ? AND removed_at IS NULL`, input.memberId)) {
       return { ok: true, data: { pieces: [], end: false, unlockedMs: 0 } };
     }
     const { unlocked, now } = this.viewFor(a.member.id, input.memberId, input.dayKey);
+    const pieces = this.piecesNear(input.memberId, input.dayKey, input.fromMs || 0, unlocked + LOOKAHEAD_MS);
     const { released, end } = releasePieces(pieces, unlocked, this.isFinished(input.memberId, input.dayKey, now), input.fromMs || 0);
     return { ok: true, data: { pieces: this.withLines(input.memberId, input.dayKey, released), end, unlockedMs: unlocked } };
   }
@@ -705,7 +740,7 @@ export class Room extends DurableObject<Env> {
       if (piece.member_id === a.member.id) allowed = true;
       else if (this.one(`SELECT 1 FROM member WHERE id = ? AND removed_at IS NULL`, piece.member_id)) {
         const { unlocked, now } = this.viewFor(a.member.id, piece.member_id, piece.day_key);
-        const { released } = releasePieces(this.piecesOf(piece.member_id, piece.day_key), unlocked, this.isFinished(piece.member_id, piece.day_key, now));
+        const { released } = releasePieces(this.piecesNear(piece.member_id, piece.day_key, piece.start_ms, piece.start_ms), unlocked, this.isFinished(piece.member_id, piece.day_key, now));
         allowed = released.some((p) => p.id === piece.id);
       }
     }
