@@ -1,6 +1,6 @@
 // Cloudflare setup: one Worker serving the site and API, one Durable Object per room, a private R2
 // bucket for video pieces, and Workers AI for subtitles. Secrets (set with the Cloudflare CLI, or
-// .dev.vars locally): SFU_APP_ID, SFU_APP_TOKEN, and optionally TURN_APP_ID, TURN_APP_TOKEN.
+// .dev.vars locally): SFU_APP_ID, SFU_APP_TOKEN, LIVE_ROOMS (the only rooms allowed live video), and optionally TURN_APP_ID, TURN_APP_TOKEN.
 import { bindings, defineConfig, exports } from "cf/config";
 
 export default defineConfig({
@@ -25,11 +25,19 @@ export default defineConfig({
 				worker: "stay-by-your-side",
 				exportName: "Room",
 			}),
+			// One object for the whole site: refuses uploads, speech and live video before they cost money.
+			BUDGET: bindings.durableObject({
+				worker: "stay-by-your-side",
+				exportName: "Budget",
+			}),
 			// Whisper for subtitles. Locally, set FAKE_AI=1 in .dev.vars to use a stand-in.
 			AI: bindings.ai(),
 		},
 		exports: {
 			Room: exports.durableObject({
+				storage: "sqlite",
+			}),
+			Budget: exports.durableObject({
 				storage: "sqlite",
 			}),
 		},

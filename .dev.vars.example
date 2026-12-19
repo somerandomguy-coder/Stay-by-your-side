@@ -1,5 +1,7 @@
 # Copy to .dev.vars for local live video. Never commit .dev.vars.
 SFU_APP_ID=
 SFU_APP_TOKEN=
+# Rooms allowed to use live video: room ids separated by commas. Use * only on your own computer.
+LIVE_ROOMS=*
 TURN_APP_ID=
 TURN_APP_TOKEN=

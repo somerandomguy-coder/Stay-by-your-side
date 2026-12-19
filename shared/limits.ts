@@ -32,6 +32,17 @@ export const RECORD_FPS = 1;
 // Step 0 measured 50 kbps at about 211 MB per 10h on a real camera; 30 kbps is about 127 MB, under the 150 MB budget.
 export const RECORD_BITRATE = 30_000;
 
+// Spending limits for the whole site, all rooms together (worker/budget.ts). Each sits below what
+// Cloudflare includes for free: 10 GB stored, 1M uploads and 1,000 GB of live video a month, and
+// about 214 minutes of subtitles a day. At a limit, that one feature pauses instead of costing money.
+export const BUDGET_STORED_BYTES = 8e9;
+export const BUDGET_UPLOADS_PER_MONTH = 800_000;
+export const BUDGET_LIVE_BYTES_PER_MONTH = 700e9;
+export const BUDGET_SPEECH_MS_PER_DAY = 200 * 60_000;
+/** One person receiving one live friend: the video cap plus sound and overhead, about 400 kbps. */
+export const LIVE_BYTES_PER_MS = 50;
+export const LIVE_METER_MS = 5 * 60_000;
+
 export const LANGUAGES = ['en', 'vi', 'zh'] as const;
 export type Language = (typeof LANGUAGES)[number];
 

@@ -32,7 +32,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
   const [camera, setCamera] = useState<MediaStream | null>(null);
   const [mic, setMic] = useState<MediaStream | null>(null);
   const [noCamera, setNoCamera] = useState(false);
-  const [upload, setUpload] = useState<UploadState>({ pending: 0, pendingMs: 0, offline: false });
+  const [upload, setUpload] = useState<UploadState>({ pending: 0, pendingMs: 0, offline: false, full: false });
   const uploadRef = useRef(upload);
   uploadRef.current = upload;
   const [blur, setBlur] = useState(localStorage.getItem('sbys-blur') === '1');
@@ -209,7 +209,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
           {recordingNow && <span className="badge rec">● {t('recording')}</span>}
           {mine.rank && hasCamera && <span className="badge rank">{t('rank', { n: ordinal(mine.rank) })}</span>}
           {micOn && recordingNow && <span className="badge notice">🎤 {t('subtitlesSaved')}</span>}
-          {upload.pending > 0 && <span className="badge muted">{upload.offline ? t('offline') : t('uploading', { n: upload.pending })}</span>}
+          {upload.pending > 0 && <span className="badge muted">{upload.full ? t('storageFull') : upload.offline ? t('offline') : t('uploading', { n: upload.pending })}</span>}
         </div>
         <select value={lang} onChange={(e) => changeLang(e.target.value as Language)} aria-label={t('language')}>
           {Object.entries(LANGUAGE_NAMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

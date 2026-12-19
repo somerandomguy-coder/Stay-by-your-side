@@ -49,7 +49,7 @@ export async function pendingPieces(roomId: string) {
   return { pending: all.length, pendingMs: all.reduce((n, p) => n + p.durationMs, 0) };
 }
 
-export type UploadState = { pending: number; pendingMs: number; offline: boolean };
+export type UploadState = { pending: number; pendingMs: number; offline: boolean; full: boolean };
 
 /** Uploads queued pieces one at a time, in order, retrying with backoff while offline. */
 export class Uploader {
@@ -76,10 +76,11 @@ export class Uploader {
   private async loop() {
     this.running = true;
     let backoff = 2000;
+    let full = false; // the site's storage limit is reached: keep the pieces here and try again later
     try {
       while (!this.stopped) {
         const p = await oldestPiece(this.roomId);
-        this.onChange({ ...(await pendingPieces(this.roomId)), offline: false });
+        this.onChange({ ...(await pendingPieces(this.roomId)), offline: false, full });
         if (!p) break;
         let res: Response | null = null;
         try {
@@ -88,6 +89,7 @@ export class Uploader {
             headers: { 'X-Day-Key': p.dayKey, 'X-Duration-Ms': String(p.durationMs), 'X-Codec': p.codec },
           });
         } catch { /* offline */ }
+        full = res?.status === 507;
         if (res?.ok || (res && [400, 403, 413, 429].includes(res.status))) {
           // Accepted, or refused for good (too long, too big, over the limits): either way it's done.
           await removePiece(p.id);
@@ -95,7 +97,7 @@ export class Uploader {
           continue;
         }
         if (res?.status === 401) break; // signed out; keep the pieces for when they're back
-        this.onChange({ ...(await pendingPieces(this.roomId)), offline: !res });
+        this.onChange({ ...(await pendingPieces(this.roomId)), offline: !res, full });
         await this.sleep(backoff);
         backoff = Math.min(backoff * 2, 60_000);
       }

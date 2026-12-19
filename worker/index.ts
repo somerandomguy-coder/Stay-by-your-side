@@ -7,6 +7,7 @@ import type { ApiError } from '../shared/protocol';
 import { randomHex } from './crypto';
 import { cookieToken, type Room } from './room';
 
+export { Budget } from './budget';
 export { Room } from './room';
 
 type C = Context<{ Bindings: Env }>;
@@ -14,7 +15,7 @@ const app = new Hono<{ Bindings: Env }>();
 
 const STATUS: Record<ApiError, number> = {
   not_found: 404, password: 401, pin: 401, pin_required: 401, locked: 429, removed: 403, name_required: 400,
-  forbidden: 403, unauthorized: 401, bad_request: 400, not_yet: 404, too_large: 413, not_recorder: 409, limit: 429, full: 409,
+  forbidden: 403, unauthorized: 401, bad_request: 400, not_yet: 404, too_large: 413, not_recorder: 409, limit: 429, full: 409, budget: 507,
 };
 
 const ROOM_ID = /^[0-9a-f]{32}$/;
@@ -171,6 +172,7 @@ app.all('/api/rooms/:id/live/*', async (c) => {
   if (!c.env.SFU_APP_ID || !c.env.SFU_APP_TOKEN) return c.json({ error: 'live video is not set up' }, 503);
   const me = await stub(c, id).me(token(c));
   if (!me.ok) return c.json({ error: 'unauthorized' }, 401);
+  if (!(await stub(c, id).mayUseLive())) return c.json({ error: 'budget' }, 507);
   return routePartyTracksRequest({
     appId: c.env.SFU_APP_ID, token: c.env.SFU_APP_TOKEN, request: c.req.raw, prefix: `/api/rooms/${id}/live`,
     turnServerAppId: c.env.TURN_APP_ID, turnServerAppToken: c.env.TURN_APP_TOKEN,

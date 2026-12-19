@@ -3,7 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { addDays, dayKey, isValidTimezone, nextDayStart } from '../shared/day';
 import {
-  BREAK_STATUSES, CODECS, DAY_MAX_RECORDED_MS, LANGUAGES, MAX_LIVE, MIN_DAY_MS, PIECE_MAX_BYTES, PIECE_MAX_MS,
+  BREAK_STATUSES, CODECS, DAY_MAX_RECORDED_MS, LANGUAGES, LIVE_BYTES_PER_MS, LIVE_METER_MS, MAX_LIVE, MIN_DAY_MS, PIECE_MAX_BYTES, PIECE_MAX_MS,
   PIN_LOCK_MS, PIN_MAX_TRIES, RECONNECT_GRACE_MS, RECORDED_SLACK_MS, SESSION_IDLE_MS, SPEECH_MAX_CLIP_MS,
   RETENTION_DAYS, SPEECH_MAX_MS_PER_DAY, type BreakStatus, type Codec, type Language,
 } from '../shared/limits';
@@ -13,6 +13,7 @@ import type {
 import { daysToDelete, isRoomIdle, nextRank } from '../shared/retention';
 import { applyViews, defaultTiles, type Tile } from '../shared/tiles';
 import { releasePieces, unlockedMs } from '../shared/unlock';
+import type { Budget } from './budget';
 import { hashSecret, randomHex, randomToken, sha256Hex, verifySecret } from './crypto';
 
 type Fail = { ok: false; error: ApiError; retryAfterMs?: number };
@@ -233,6 +234,58 @@ export class Room extends DurableObject<Env> {
     return { ok: true as const };
   }
 
+  // ---------- spending limits ----------
+
+  private budget() {
+    const ns = this.env.BUDGET as unknown as DurableObjectNamespace<Budget>;
+    return ns.get(ns.idFromName('site'));
+  }
+
+  /** Tell the site-wide counter what this room really stores. */
+  private async syncStored(roomId: string) {
+    const { n } = this.one<{ n: number }>(`SELECT COALESCE(SUM(bytes), 0) AS n FROM piece`)!;
+    await this.budget().setStored(roomId, n);
+  }
+
+  private setKv(k: string, v: string) {
+    this.sql.exec(`INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v`, k, v);
+  }
+
+  /** Live video is set up, this room is on the owner's list, and this month's share isn't used up. */
+  private liveEnabled() {
+    if (!this.env.SFU_APP_ID || !this.env.SFU_APP_TOKEN) return false;
+    const allowed = (this.env.LIVE_ROOMS ?? '').split(',').map((x) => x.trim());
+    if (!allowed.includes('*') && !allowed.includes(this.room()!.room_id)) return false;
+    return this.one<{ v: string }>(`SELECT v FROM kv WHERE k = 'live_off'`)?.v !== new Date().toISOString().slice(0, 7);
+  }
+
+  private async countLive(bytes: number) {
+    const ok = await this.budget().addLive(bytes);
+    if (ok || !this.liveEnabled()) return ok;
+    this.setKv('live_off', new Date().toISOString().slice(0, 7));
+    this.broadcast();
+    return false;
+  }
+
+  async mayUseLive() {
+    return this.liveEnabled() && this.countLive(0);
+  }
+
+  /** Add up live video as it's sent: everyone online receives everyone who is publishing. */
+  private meterLive(except?: WebSocket) {
+    if (!this.liveEnabled()) return;
+    const now = this.now();
+    const atts = this.ctx.getWebSockets().filter((w) => w !== except).map((w) => w.deserializeAttachment() as Attachment);
+    const online = new Set(atts.map((a) => a.memberId)).size;
+    const links = new Set(atts.filter((a) => a.state.tracks.video || a.state.tracks.audio).map((a) => a.memberId)).size * Math.max(0, online - 1);
+    const row = this.one<{ v: string }>(`SELECT v FROM kv WHERE k = 'live_meter'`);
+    const last = row ? (JSON.parse(row.v) as { at: number; links: number }) : { at: now, links: 0 };
+    if (links === last.links && (links === 0 || now - last.at < LIVE_METER_MS)) return;
+    this.setKv('live_meter', JSON.stringify({ at: now, links }));
+    const bytes = (now - last.at) * last.links * LIVE_BYTES_PER_MS;
+    if (bytes > 0) this.ctx.waitUntil(this.countLive(bytes));
+  }
+
   // ---------- presence and active time ----------
 
   private presence(memberId: string): PresenceRow {
@@ -433,6 +486,7 @@ export class Room extends DurableObject<Env> {
 
   private broadcast(except?: WebSocket) {
     if (!this.room()) return;
+    this.meterLive(except);
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === except) continue;
       const att = ws.deserializeAttachment() as Attachment;
@@ -495,7 +549,7 @@ export class Room extends DurableObject<Env> {
         company: this.companyOf(viewerId, now),
       },
       members: memberStates, tiles, recordings,
-      liveEnabled: !!(this.env.SFU_APP_ID && this.env.SFU_APP_TOKEN),
+      liveEnabled: this.liveEnabled(),
     };
   }
 
@@ -526,15 +580,26 @@ export class Room extends DurableObject<Env> {
     if ('ok' in pre) return pre;
 
     const key = `rooms/${r.room_id}/${a.member.id}/${input.dayKey}/${input.pieceId}.mp4`;
-    await this.env.VIDEOS.put(key, input.body, {
-      httpMetadata: { contentType: 'video/mp4' },
-    });
+    if (!(await this.budget().reserveUpload(r.room_id, input.body.byteLength))) return fail('budget');
+    try {
+      await this.env.VIDEOS.put(key, input.body, {
+        httpMetadata: { contentType: 'video/mp4' },
+      });
+    } catch (e) {
+      await this.syncStored(r.room_id);
+      throw e;
+    }
 
     // Everything below runs without awaiting, so concurrent uploads can't interleave.
     const again = this.one<PieceRow>(`SELECT * FROM piece WHERE id = ?`, input.pieceId);
     if (again) return { ok: true as const, startMs: again.start_ms };
     const day = check();
-    if ('ok' in day) return day;
+    if ('ok' in day) {
+      // Never leave a file behind that no row knows about: it would cost space unseen.
+      await this.env.VIDEOS.delete(key);
+      await this.syncStored(r.room_id);
+      return day;
+    }
     const startMs = day.recorded_ms;
     const recorded = startMs + input.durationMs;
     this.sql.exec(`INSERT INTO piece (id, member_id, day_key, start_ms, duration_ms, r2_key, codec, bytes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -678,6 +743,7 @@ export class Room extends DurableObject<Env> {
       // The rank badge never changes that day, so the row stays; only the recording goes.
       this.sql.exec(`UPDATE study_day SET recorded_ms = 0 WHERE member_id = ? AND day_key = ?`, memberId, day);
     }
+    await this.syncStored(this.room()!.room_id);
   }
 
   // ---------- views ----------
@@ -714,6 +780,7 @@ export class Room extends DurableObject<Env> {
     const day = this.one<DayRow>(`SELECT * FROM study_day WHERE member_id = ? AND day_key = ?`, a.member.id, input.dayKey);
     if (!day) return fail('bad_request');
     if (day.speech_ms + input.durationMs > SPEECH_MAX_MS_PER_DAY) return fail('limit');
+    if (!(await this.budget().reserveSpeech(input.durationMs))) return fail('budget');
     const language = (a.member.language ?? this.room()!.language) as Language;
     const text = (await this.transcribe(input.audio, language, input.durationMs)).trim();
     // The audio is never stored: only the text survives this call.
@@ -814,6 +881,7 @@ export class Room extends DurableObject<Env> {
     // Kept as long as recordings are, so you can still see who stayed with you.
     this.sql.exec(`DELETE FROM view WHERE viewer_day < ?`, addDays(today, -RETENTION_DAYS));
     this.sql.exec(`DELETE FROM attempt WHERE locked_until < ? AND locked_until != 0`, now);
+    await this.syncStored(r.room_id);
     return doomed;
   }
 
@@ -829,6 +897,7 @@ export class Room extends DurableObject<Env> {
         if (list.objects.length) await this.env.VIDEOS.delete(list.objects.map((o) => o.key));
         cursor = list.truncated ? list.cursor : undefined;
       } while (cursor);
+      await this.budget().setStored(r.room_id, 0);
     }
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();

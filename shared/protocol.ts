@@ -80,4 +80,4 @@ export interface NextResponse {
 
 export type ApiError =
   | 'not_found' | 'password' | 'pin' | 'pin_required' | 'locked' | 'removed' | 'name_required'
-  | 'forbidden' | 'unauthorized' | 'bad_request' | 'not_yet' | 'too_large' | 'not_recorder' | 'limit' | 'full';
+  | 'forbidden' | 'unauthorized' | 'bad_request' | 'not_yet' | 'too_large' | 'not_recorder' | 'limit' | 'full' | 'budget';
