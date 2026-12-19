@@ -30,6 +30,7 @@ flowchart LR
     rec --> queue -->|PUT piece| worker
     play -->|next unlocked pieces| worker
     speech -->|clip| worker
+    room <--> budget[(Budget: spending limits)]
     room --> r2
     room --> ai
     livec <-->|checked pass-through| worker
@@ -75,19 +76,32 @@ npm run e2e        # Playwright with Chrome's fake camera and mic (starts the de
 | Kind | Covers |
 |---|---|
 | Unit | 4am day boundary and daylight saving, default tiles, ranks, the unlock rule, retention |
-| Worker | Endings, pausing while a friend is live, who stayed with you, join, PINs and the 15-minute lockout, password, creator controls, origin checks, the 6-person limit, upload limits, locked pieces, breaks, subtitles, 1st/2nd/3rd arrival, a session past 4am, the cleanup alarm, idle rooms |
+| Worker | Spending limits, endings, pausing while a friend is live, who stayed with you, join, PINs and the 15-minute lockout, password, creator controls, origin checks, the 6-person limit, upload limits, locked pieces, breaks, subtitles, 1st/2nd/3rd arrival, a session past 4am, the cleanup alarm, idle rooms |
 | Browser | Blur, camera and mic released on Stop and removal, live video only with a friend present, join, PIN refusal, break card, recording while offline, refresh, playback, locked piece refused, subtitles, timelapse download |
 
 The fake clock exists only in the test environment (`TEST_CLOCK`), never in production. GitHub runs all three on every push and pull request.
 
-## Deploy (needs you)
+## Deploy
 
-1. Sign up at Cloudflare, add a payment method (Workers paid plan, $5/month), then `npx cf auth login`.
-2. Create the bucket: `npx cf r2 buckets create stay-by-your-side-videos`.
-3. Add the safety-net rule that deletes anything older than 35 days, with `npx cf r2 buckets lifecycle replace` or in the dashboard (R2 → bucket → Settings → Object lifecycle rules).
+1. Sign up at Cloudflare and stay on the **free** Workers plan. Turn on R2 in the dashboard (it asks for a payment method), then run `npx cf auth login`.
+2. Create the bucket: `npx cf r2 buckets create --name stay-by-your-side-videos`. Leave its public address off.
+3. Add a rule that deletes anything older than 35 days, as a safety net: dashboard → R2 → bucket → Settings → Object lifecycle rules.
 4. `npm run deploy`.
-5. For live video, create a Realtime SFU app in the dashboard, then `npx cf workers secrets update SFU_APP_ID` and `npx cf workers secrets update SFU_APP_TOKEN`. TURN (`TURN_APP_ID`, `TURN_APP_TOKEN`) is optional but helps on strict networks.
-6. Set a Cloudflare billing alert at $20.
+5. For live video, create a Realtime SFU app in the dashboard, then set three secrets with `npx cf workers secrets update`: `SFU_APP_ID`, `SFU_APP_TOKEN`, and `LIVE_ROOMS` (the ids of the rooms allowed to use it, separated by commas). TURN (`TURN_APP_ID`, `TURN_APP_TOKEN`) is optional but helps on strict networks.
+6. Set a budget alert: dashboard → Billing → Billable Usage.
+
+## What it can cost
+
+It's built to cost $0 and to stop instead of charging. On the free plan, Workers, Durable Objects and Workers AI refuse work past their free limits. R2 and live video would charge instead, so [worker/budget.ts](worker/budget.ts) counts them for the whole site and refuses first:
+
+| | Free each month | The app stops at | What happens then |
+|---|---|---|---|
+| Stored video | 10 GB | 8 GB | Recordings wait on your device and upload when there's room |
+| Uploads | 1 million | 800,000 | Same |
+| Live video | 1,000 GB | 700 GB, approved rooms only | Friends see recordings instead |
+| Subtitles | about 214 minutes a day | 200 minutes a day | New speech isn't written down until the next day |
+
+The live video number is an estimate from how many people are connected, because the video itself doesn't pass through the Worker. Upgrading to the paid Workers plan removes the free plan's hard stop, so set spending limits there first.
 
 ## Demo room
 

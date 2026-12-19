@@ -38,6 +38,14 @@ A recording counts as finished 2 minutes after its owner stops, not immediately:
 
 A recording can't notice who is watching, which is the main weakness of recorded company compared with a live partner. The server already knows how far each viewer got, so it tells the person in the recording: "Nam studied with your recording for 3h, and stayed to the end." Only that person sees it, viewers are told it's shared, and nothing is ranked or counted up, because streaks and leaderboards are what people complain about in similar apps.
 
+## Why the app has its own spending limits
+
+Anyone can open the site, and R2 and live video have no spending cap on Cloudflare's side, only email alerts. So one `Budget` object counts usage for all rooms. A room reserves space before it stores anything, and one object handles requests in order, so many uploads at once can't slip past the limit. Each room reports its true total after a deletion and every day at 4am, which corrects any drift.
+
+Live video can't be measured exactly, because it flows between browsers and the SFU. The room estimates it from who is publishing and who is online, at 400 kbps per stream. A modified browser could send more than that, so live video also works only in rooms listed in `LIVE_ROOMS`.
+
+A stranger could still use up the shared 8 GB. That pauses new uploads for everyone, but it can't run up a bill.
+
 ## Smaller choices
 
 - **Blur covers the whole picture.** It shrinks each frame to 32 pixels wide and stretches it back. That works in every browser and can't miss a face the way detection can. It happens in the browser before recording or sending, and until the blurred copy is ready nothing is shown or sent.

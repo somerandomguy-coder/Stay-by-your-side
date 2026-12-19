@@ -37,9 +37,10 @@
         "src/playback/reel.ts",
         "src/speech/speech.ts",
         "src/live/LiveTile.tsx",
-        "src/camera/blur.ts"
+        "src/camera/blur.ts",
+        "worker/budget.ts"
       ],
-      "sources_hash": "sha256:01da8de336fd9739"
+      "sources_hash": "sha256:00e91240b6bcbf35"
     },
     {
       "id": "room-data",
@@ -50,7 +51,7 @@
       "sources": [
         "worker/room.ts"
       ],
-      "sources_hash": "sha256:08ea0a0bfa70350e"
+      "sources_hash": "sha256:e44a9f884584002a"
     },
     {
       "id": "join-and-presence",
@@ -67,7 +68,7 @@
         "src/pages/Home.tsx",
         "worker/crypto.ts"
       ],
-      "sources_hash": "sha256:e450cc0e47b0ee7c"
+      "sources_hash": "sha256:95fa8e698547056e"
     },
     {
       "id": "recording-upload",
@@ -78,9 +79,10 @@
       "sources": [
         "src/recorder/**",
         "worker/room.ts",
+        "worker/budget.ts",
         "shared/limits.ts"
       ],
-      "sources_hash": "sha256:fa78d014c87ebcfb"
+      "sources_hash": "sha256:3c848f6d5fe73a82"
     },
     {
       "id": "locked-playback",
@@ -93,7 +95,7 @@
         "shared/unlock.ts",
         "worker/room.ts"
       ],
-      "sources_hash": "sha256:5425b6c90176912e"
+      "sources_hash": "sha256:b0990e9f1454972b"
     },
     {
       "id": "presence-state",
@@ -106,7 +108,7 @@
         "src/room/Room.tsx",
         "src/breaks/BreakScene.tsx"
       ],
-      "sources_hash": "sha256:ba5073461095c084"
+      "sources_hash": "sha256:db5c7506a815f17e"
     },
     {
       "id": "study-day-state",
@@ -119,7 +121,7 @@
         "shared/retention.ts",
         "shared/day.ts"
       ],
-      "sources_hash": "sha256:39ad3716afad2859"
+      "sources_hash": "sha256:54c21234542b1e77"
     },
     {
       "id": "default-tiles",
@@ -131,7 +133,7 @@
         "shared/tiles.ts",
         "src/room/Room.tsx"
       ],
-      "sources_hash": "sha256:1ab89e13ee929e9a"
+      "sources_hash": "sha256:d82faa6d986cb72e"
     },
     {
       "id": "daily-cleanup",
@@ -143,7 +145,7 @@
         "worker/room.ts",
         "shared/retention.ts"
       ],
-      "sources_hash": "sha256:603f1cea26f4928f"
+      "sources_hash": "sha256:196a17fc2385c1e3"
     },
     {
       "id": "roles",
@@ -158,7 +160,7 @@
         "src/room/Company.tsx",
         "src/timelapse.ts"
       ],
-      "sources_hash": "sha256:633b26d1c70abed0"
+      "sources_hash": "sha256:8c72cbc9ad29c30a"
     }
   ]
 }

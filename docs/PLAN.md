@@ -4,7 +4,7 @@ Written 2026-12-20. Target: steps 1-5 usable by friends on 2026-12-21.
 
 ## Status (2026-12-20)
 
-Code for steps 1-9 is written and tested (unit, Worker and browser tests with a fake camera). Step 0 ran on a real camera: hidden tabs keep recording, and the recorder now uses 30 kbps to stay under 150 MB per 10 hours. The capture style for now is 1 frame per second (see "Motion-aware recording"). Still to do with you: the Cloudflare sign-up and first deploy, the SFU app and its secret, the three-device test in step 4, real voices for subtitles, a 1-hour timelapse check, demo footage and the README clip.
+Code for steps 1-9 is written and tested (unit, Worker and browser tests with a fake camera). Step 0 ran on a real camera: hidden tabs keep recording, and the recorder now uses 30 kbps to stay under 150 MB per 10 hours. The capture style for now is 1 frame per second (see "Motion-aware recording"). The app is deployed on `workers.dev`, on the free plan, with its own spending limits; recording, playback and real subtitles were checked there with a fake camera and a computer voice. Still to do with you: the SFU app and its secret, the three-device test in step 4, real voices for subtitles, a 1-hour timelapse check, demo footage and the README clip.
 
 ## What it is
 
@@ -227,6 +227,8 @@ One alarm per room runs daily at 4am room time. It deletes expired recordings (R
 
 ## Cost
 
+**Decided 2026-12-20: no surprise bills.** The site stays on the free Workers plan and pauses a feature before it would cost money (8 GB stored, 800,000 uploads and 700 GB of live video a month, 200 minutes of subtitles a day). The table below is what the heaviest use would cost without those limits. See "What it can cost" in the README.
+
 | Item | Included | Heaviest use: 6 people, 10h every day | Extra |
 |---|---|---|---|
 | Workers paid plan | | | $5.00 |
@@ -258,7 +260,7 @@ You'll study with the tab hidden behind other windows, where browsers slow pages
 
 - [x] Project setup: React, Vite, Worker, room object, R2, tests, automatic checks on GitHub.
 - [x] Create a room, join it, password, PIN on a second device, creator controls.
-- [ ] First deploy to `workers.dev` *(needs you: Cloudflare sign-up, payment method, `wrangler login`)*.
+- [x] First deploy to `workers.dev`.
 
 **Done when:** two browsers can join one deployed room, and a third can't take a used name without its PIN.
 

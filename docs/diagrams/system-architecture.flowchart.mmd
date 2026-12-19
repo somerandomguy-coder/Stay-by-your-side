@@ -13,6 +13,7 @@ flowchart LR
     subgraph cf [Cloudflare]
         worker[Worker: Hono API + static files]
         room[(Room Durable Object: SQLite, presence, alarm)]
+        budget[(Budget Durable Object: site-wide spending limits)]
         r2[(R2: private video pieces)]
         ai[Workers AI: Whisper]
         sfu[Realtime SFU: live video]
@@ -24,6 +25,7 @@ flowchart LR
     rec --> queue -->|"PUT piece, in order"| worker
     play -->|"GET next unlocked pieces"| worker
     speech -->|"POST clip"| worker
+    room <-->|"reserve before spending"| budget
     room -->|"put / get / delete pieces"| r2
     room -->|"transcribe, audio discarded"| ai
     livec <-->|"/live/* after membership check"| worker

@@ -7,6 +7,7 @@ sequenceDiagram
     participant P as Uploader
     participant W as Worker
     participant R as Room object
+    participant B as Budget object (whole site)
     participant S as R2
 
     Note over C,K: Same 640x360 track feeds live video and the recorder
@@ -23,6 +24,7 @@ sequenceDiagram
         P->>W: PUT /pieces/:id (X-Day-Key, X-Duration-Ms, X-Codec)
         W->>R: putPiece
         R->>R: Check device is the recorder, at most 62 s and 2 MB, total within real time and 16 h
+        R->>B: reserveUpload(bytes)
         alt accepted
             R->>S: put rooms/room/member/day/piece.mp4
             R->>R: start_ms = recorded_ms, rank after the first minute
@@ -31,6 +33,8 @@ sequenceDiagram
         else refused for good (400, 403, 413, 429)
             R-->>P: error
             P->>Q: drop piece
+        else site storage or upload limit reached (507)
+            P->>P: keep the piece, show "Storage is full", try again later
         else offline or server error
             P->>P: retry with backoff up to 60 s
         end

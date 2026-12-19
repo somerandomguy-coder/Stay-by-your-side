@@ -10,4 +10,4 @@ flowchart TD
     pick -- keep --> next
     del{Owner still in a session on that day?} -- yes --> next
     del -- no --> r2[Delete pieces from R2] --> rows[(Delete piece, line, view, study_day rows)] --> next
-    next[Drop views older than 7 days and expired PIN locks] --> again([Set alarm for the next 4am])
+    next[Drop views older than 7 days and expired PIN locks, report stored bytes to Budget] --> again([Set alarm for the next 4am])
