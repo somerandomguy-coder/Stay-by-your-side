@@ -63,7 +63,7 @@ npm run dev        # http://localhost:5173
 
 Locally, a stand-in replaces Whisper, and live video stays off until the SFU secrets are set. Recording, playback, breaks, ranks and cleanup all work without a Cloudflare account. To use the real Whisper locally, sign in and run `CF_REMOTE=1 npm run dev`.
 
-For live video locally, put the SFU app's id and token in `.dev.vars` (copy `.dev.vars.example`). Never commit `.dev.vars`.
+For live video locally, run `npm run setup:live` once, then `npm run dev:live`. The keys land in `.dev.vars.live`, which git ignores.
 
 ## Tests
 
@@ -77,7 +77,7 @@ npm run e2e        # Playwright with Chrome's fake camera and mic (starts the de
 |---|---|
 | Unit | 4am day boundary and daylight saving, default tiles, ranks, the unlock rule, retention |
 | Worker | Spending limits, endings, pausing while a friend is live, who stayed with you, join, PINs and the 15-minute lockout, password, creator controls, origin checks, the 6-person limit, upload limits, locked pieces, breaks, subtitles, 1st/2nd/3rd arrival, a session past 4am, the cleanup alarm, idle rooms |
-| Browser | Blur, camera and mic released on Stop and removal, live video only with a friend present, join, PIN refusal, break card, recording while offline, refresh, playback, locked piece refused, subtitles, timelapse download |
+| Browser | Live video and sound between two people (a stand-in replaces Cloudflare's SFU; `REAL_SFU=1` uses the real one), study timer, blur, camera and mic released on Stop and removal, live video only with a friend present, join, PIN refusal, break card, recording while offline, refresh, playback, locked piece refused, subtitles, timelapse download |
 
 The fake clock exists only in the test environment (`TEST_CLOCK`), never in production. GitHub runs all three on every push and pull request.
 
@@ -87,7 +87,7 @@ The fake clock exists only in the test environment (`TEST_CLOCK`), never in prod
 2. Create the bucket: `npx cf r2 buckets create --name stay-by-your-side-videos`. Leave its public address off.
 3. Add a rule that deletes anything older than 35 days, as a safety net: dashboard → R2 → bucket → Settings → Object lifecycle rules.
 4. `npm run deploy`.
-5. For live video, create a Realtime SFU app in the dashboard, then set three secrets with `npx cf workers secrets update`: `SFU_APP_ID`, `SFU_APP_TOKEN`, and `LIVE_ROOMS` (the ids of the rooms allowed to use it, separated by commas). TURN (`TURN_APP_ID`, `TURN_APP_TOKEN`) is optional but helps on strict networks.
+5. For live video, run `npm run setup:live` and paste your room's link. It creates a Realtime SFU app and stores three Worker secrets: `SFU_APP_ID`, `SFU_APP_TOKEN`, and `LIVE_ROOMS` (the only rooms allowed to use it). Run it again to allow another room. TURN (`TURN_APP_ID`, `TURN_APP_TOKEN`) is optional but helps on strict networks.
 6. Set a budget alert: dashboard → Billing → Billable Usage.
 
 ## What it can cost

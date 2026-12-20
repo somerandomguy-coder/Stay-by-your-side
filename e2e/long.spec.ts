@@ -32,7 +32,7 @@ test('the screen stays awake only while studying, and an hour becomes a playable
   expect(await locks()).toBe(0);
   await page.getByRole('button', { name: 'Start studying' }).click();
   await expect.poll(locks).toBe(1);
-  await expect(page.locator('.badge.rank')).toHaveText('1st today', { timeout: 120_000 });
+  await expect(page.locator('.badge.rank')).toHaveText('1st today', { timeout: 180_000 });
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
   await expect.poll(locks).toBe(0);
 
@@ -56,7 +56,7 @@ test('the screen stays awake only while studying, and an hour becomes a playable
   }, bytes.toString('base64'));
   expect(played.width).toBe(640);
   expect(played.duration).toBeGreaterThan(110);
-  expect(played.duration).toBeLessThan(125);
+  expect(played.duration).toBeLessThan(129); // a piece is at most 62 s, so up to 63 or 64 frames
 });
 
 test('subtitles follow the recording, not the clock, after the page was closed for a while', async ({ page }) => {

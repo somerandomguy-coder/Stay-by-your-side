@@ -1,4 +1,5 @@
-# Copy to .dev.vars for local live video. Never commit .dev.vars.
+# Live video on your own computer: `npm run setup:live` writes .dev.vars.live for `npm run dev:live`.
+# To use keys you already have, copy this file to .dev.vars.live. Never commit either.
 SFU_APP_ID=
 SFU_APP_TOKEN=
 # Rooms allowed to use live video: room ids separated by commas. Use * only on your own computer.

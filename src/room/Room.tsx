@@ -13,7 +13,9 @@ import { frameMethod, Recorder } from '../recorder/recorder';
 import type { UploadState } from '../recorder/queue';
 import { SpeechDetector } from '../speech/speech';
 import { makeTimelapse } from '../timelapse';
+import { drawThumbnail } from '../thumbnail';
 import { CompanyList, CompanyNote } from './Company';
+import { StudyTimer } from './StudyTimer';
 import { useRoomSocket } from './useRoomSocket';
 import { useWakeLock } from './useWakeLock';
 
@@ -60,7 +62,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
   useEffect(() => {
     if (!live) return;
     const sub = live.published.subscribe(setTracks);
-    return () => { sub.unsubscribe(); live.close(); };
+    return () => { sub.unsubscribe(); live.close(); setTracks({}); };
   }, [live]);
 
   const hasCamera = !!camera;
@@ -202,7 +204,6 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
 
   const mine = state.me;
   const shownKeys = new Set(state.tiles.filter((x) => x.kind === 'reel').map((x) => `${x.memberId}/${(x as { dayKey: string }).dayKey}`));
-  const addable = state.recordings.filter((r) => !shownKeys.has(`${r.memberId}/${r.dayKey}`));
 
   const changeLang = (l: Language) => {
     setLang(l);
@@ -231,7 +232,8 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
       {!state.liveEnabled && state.tiles.some((x) => x.kind === 'live') && <div className="info">{t('liveOff')}</div>}
 
       <main className="grid">
-        <SelfTile stream={shownCamera} hint={studying ? '' : t('cameraHint')} name={t('you')} onBreak={onBreak} status={breakStatus} recording={recordingNow} t={t} />
+        <SelfTile stream={shownCamera} hint={studying ? '' : t('cameraHint')} name={t('you')} onBreak={onBreak} status={breakStatus} recording={recordingNow} t={t}
+          timer={<StudyTimer activeMs={mine.activeMs} running={mine.active} receivedAt={receivedAt.current} label={t('studiedToday')} />} />
         {state.tiles.map((tile) => {
           const m = memberOf(tile.memberId);
           if (!m) return null;
@@ -294,17 +296,18 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
       {panel === 'add' && (
         <section className="panel">
           <h3>{t('addRecording')}</h3>
-          <p className="muted">{t('sharedNote')}</p>
-          {addable.length === 0 && <p className="muted">—</p>}
-          {addable.map((r) => (
+          <p className="muted">{state.recordings.length ? `${t('addRecordingHelp')} ${t('sharedNote')}` : t('noRecordings')}</p>
+          {state.recordings.map((r) => (
             <div className="row" key={r.memberId + r.dayKey}>
               <span>{memberOf(r.memberId)?.name} · {labelFor(r.dayKey)}</span>
-              <button onClick={() => void api.setView(room.id, r.memberId, r.dayKey, 'add')}>{t('add')}</button>
+              {shownKeys.has(`${r.memberId}/${r.dayKey}`)
+                ? <span className="muted">✓ {t('alreadyBeside')}</span>
+                : <button onClick={() => void api.setView(room.id, r.memberId, r.dayKey, 'add')}>{t('add')}</button>}
             </div>
           ))}
         </section>
       )}
-      {panel === 'mine' && <MyPanel roomId={room.id} me={mine} t={t} today={state.today}>
+      {panel === 'mine' && <MyPanel roomId={room.id} me={mine} t={t} lang={lang} duration={duration} today={state.today}>
         <CompanyList company={mine.company} t={t} duration={duration} labelFor={labelFor} />
       </MyPanel>}
       {panel === 'settings' && <SettingsPanel room={state.room} members={state.members} meId={mine.id} t={t} />}
@@ -315,7 +318,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
 
 type T = ReturnType<typeof translator>['t'];
 
-function SelfTile({ stream, hint, name, onBreak, status, recording, t }: { stream: MediaStream | null; hint: string; name: string; onBreak: boolean; status: BreakStatus; recording: boolean; t: T }) {
+function SelfTile({ stream, hint, name, onBreak, status, recording, timer, t }: { timer: React.ReactNode; stream: MediaStream | null; hint: string; name: string; onBreak: boolean; status: BreakStatus; recording: boolean; t: T }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => { if (ref.current) ref.current.srcObject = stream; }, [stream]);
   return (
@@ -327,11 +330,12 @@ function SelfTile({ stream, hint, name, onBreak, status, recording, t }: { strea
         {onBreak && <span className="tag">{BREAK_EMOJI[status]} {t('onBreak')}</span>}
       </div>
       {hint && <div className="tile-center muted">{hint}</div>}
+      {timer}
     </div>
   );
 }
 
-function MyPanel({ roomId, me, t, today, children }: { roomId: string; me: RoomState['me']; t: T; today: string; children: React.ReactNode }) {
+function MyPanel({ roomId, me, t, lang, duration, today, children }: { roomId: string; me: RoomState['me']; t: T; lang: Language; duration: (ms: number) => string; today: string; children: React.ReactNode }) {
   const [lines, setLines] = useState<{ id: number; atMs: number; text: string }[]>([]);
   const [making, setMaking] = useState<number | null>(null);
   const [err, setErr] = useState('');
@@ -354,7 +358,9 @@ function MyPanel({ roomId, me, t, today, children }: { roomId: string; me: RoomS
 
   return (
     <section className="panel">
-      <h3>{t('myRecording')} · {day}</h3>
+      {me.recordedMs > 0 && <Thumbnail key={day} roomId={roomId} day={day} text={t('recordedLength', { time: duration(me.recordedMs) })} />}
+      <h3>{t('myRecording')} · {new Date(`${day}T12:00:00`).toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
+      <p className="muted">{me.recordedMs > 0 ? t('myRecordingHelp') : t('nothingRecorded')}</p>
       <div className="row">
         <button disabled={making !== null || me.recordedMs < MIN_DAY_MS} onClick={download}>
           {making !== null ? t('making', { p: making }) : t('timelapse')}
@@ -374,6 +380,23 @@ function MyPanel({ roomId, me, t, today, children }: { roomId: string; me: RoomS
         </div>
       ))}
     </section>
+  );
+}
+
+/** A still from your day, so you can see what was recorded. */
+function Thumbnail({ roomId, day, text }: { roomId: string; day: string; text: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    const gone = new AbortController();
+    drawThumbnail(roomId, day, canvas.current!, gone.signal).then((ok) => { if (!gone.signal.aborted) setDrawn(ok); }).catch(() => { /* no picture; the panel still works */ });
+    return () => gone.abort();
+  }, [roomId, day]);
+  return (
+    <div className="thumbnail">
+      <canvas ref={canvas} width={320} height={180} data-drawn={drawn} />
+      <span className="tag">{text}</span>
+    </div>
   );
 }
 

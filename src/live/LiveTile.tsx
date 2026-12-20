@@ -13,15 +13,19 @@ export function LiveTile(p: { live: Live | null; name: string; video?: TrackRef;
     const sub = p.live.pull(p.video, (track) => {
       if (videoEl.current) videoEl.current.srcObject = new MediaStream([track]);
     });
-    return () => sub.unsubscribe();
+    // Never leave the last picture standing as if it were still live.
+    return () => { sub.unsubscribe(); if (videoEl.current) videoEl.current.srcObject = null; };
   }, [p.live, vKey]);
 
   useEffect(() => {
     if (!p.live || !p.audio) return;
+    const play = () => void audioEl.current?.play().catch(() => {});
     const sub = p.live.pull(p.audio, (track) => {
-      if (audioEl.current) { audioEl.current.srcObject = new MediaStream([track]); void audioEl.current.play().catch(() => {}); }
+      if (audioEl.current) { audioEl.current.srcObject = new MediaStream([track]); play(); }
     });
-    return () => sub.unsubscribe();
+    // After a refresh the browser may block sound until you click something: try again then.
+    window.addEventListener('pointerdown', play);
+    return () => { sub.unsubscribe(); window.removeEventListener('pointerdown', play); };
   }, [p.live, aKey]);
 
   return (

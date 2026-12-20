@@ -15,9 +15,21 @@ test('subtitles are saved and the timelapse downloads as a playable MP4', async 
   await expect(page.getByText('Subtitles are being saved')).toBeVisible();
   await expect(page.locator('.badge.rank')).toHaveText('1st today', { timeout: 120_000 });
   await page.getByRole('button', { name: 'Mic off' }).click();
+
+  // The timer counts while you study, and stands still when you stop.
+  const seconds = async () => (await page.locator('.study-timer strong').innerText()).split(':').reduce((n, x) => n * 60 + Number(x), 0);
+  const before = await seconds();
+  expect(before).toBeGreaterThanOrEqual(60);
+  await expect.poll(seconds).toBeGreaterThan(before);
   await page.getByRole('button', { name: 'Stop' }).click();
+  await expect(page.locator('.study-timer.paused')).toBeVisible();
+  const stopped = await seconds();
+  await page.waitForTimeout(2500);
+  expect(await seconds()).toBe(stopped);
 
   await page.getByRole('button', { name: 'My recording' }).click();
+  await expect(page.locator('.thumbnail canvas[data-drawn=true]')).toBeVisible();
+  await expect(page.locator('.thumbnail')).toContainText('1m recorded');
   // Chrome's fake mic beeps, which the speech detector picks up as speech.
   await expect(page.locator('.panel .row .grow').first()).toContainText('(test)');
 
@@ -29,4 +41,20 @@ test('subtitles are saved and the timelapse downloads as a playable MP4', async 
   let frames = 0;
   for await (const _ of new EncodedPacketSink(track!).packets()) frames++;
   expect(frames).toBeGreaterThan(50); // about one frame per recorded second
+
+  // An encoder that stops answering: it starts over instead of hanging forever.
+  await page.evaluate(() => {
+    const flush = VideoEncoder.prototype.flush;
+    let first = true;
+    VideoEncoder.prototype.flush = function () {
+      if (!first) return flush.call(this);
+      first = false;
+      return new Promise(() => {});
+    };
+  });
+  const again = page.waitForEvent('download', { timeout: 60_000 });
+  const asked = Date.now();
+  await page.getByRole('button', { name: 'Download timelapse' }).click();
+  await again;
+  expect(Date.now() - asked).toBeGreaterThan(25_000); // the first try really did stall
 });

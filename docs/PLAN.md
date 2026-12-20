@@ -279,10 +279,12 @@ You'll study with the tab hidden behind other windows, where browsers slow pages
 
 **Done when:** tests with a fake clock cover 1st, 2nd and 3rd arrival, a session crossing 4am, a daylight-saving change, and the 7-day and 30-day limits.
 
-### Step 4: Live video *(needs you: create the SFU app and store its secret)*
+### Step 4: Live video *(needs you: run `npm run setup:live`)*
 
-- [ ] Publish and receive camera and mic through the SFU.
-- [ ] Swap a recording for live video when a friend arrives, and back when they leave.
+- [x] Publish and receive camera and mic, tested between two browsers with a stand-in for the SFU (`e2e/live.spec.ts`).
+- [x] Swap a recording for live video when a friend arrives, and back when they leave.
+- [x] One command that creates the SFU app and stores its secret without showing it.
+- [ ] The same test through Cloudflare's real SFU (`REAL_SFU=1 npx playwright test e2e/live.spec.ts`).
 
 **Done when:** three real devices on at least two networks stay connected for 30 minutes while still recording.
 
@@ -324,6 +326,8 @@ Cloudflare doesn't document accepted audio formats, so test 16 kHz mono WAV firs
 - [x] Send no live video or sound while you're alone in the room.
 - [x] Blur option, applied before recording and sending.
 - [x] Keep the laptop screen awake while you study with the room visible.
+- [x] A timer on your own tile: time studied today, standing still on breaks.
+- [x] "Friends' recordings" and "My recording" say what they are for, and "My recording" shows a still from the day.
 - [ ] 3-hour battery and heat test on a real laptop *(needs you)*.
 
 Bugs found while reviewing the code:
@@ -337,6 +341,7 @@ Bugs found while reviewing the code:
 - [x] Six friends on a heavy day would have used about 11 times the free plan's daily database reads, which stops the site. Now about a fifth of it, with a test.
 - [x] Arriving just as a friend left gave you a "left" card instead of their recording.
 - [x] After switching to another device, the old one retried its leftover uploads forever.
+- [x] Making a timelapse once froze at 5% in a test and could not be reproduced in 83 tries. It now starts over with the software encoder after 30 seconds without progress.
 
 **Done when:** each item has an automated test, except the real laptop test. The screen lock, subtitle timing and an hour-long timelapse have browser tests too.
 

@@ -12,7 +12,8 @@ export default defineConfig({
     launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
   },
   webServer: {
-    command: 'npx vite --port 5199 --strictPort',
+    // REAL_SFU=1 tests live video through Cloudflare itself, with the keys from npm run setup:live.
+    command: `npx vite --port 5199 --strictPort${process.env.REAL_SFU ? ' --mode live' : ''}`,
     url: 'http://localhost:5199',
     reuseExistingServer: true,
     timeout: 120_000,

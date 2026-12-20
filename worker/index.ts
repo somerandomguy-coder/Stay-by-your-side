@@ -175,6 +175,7 @@ app.all('/api/rooms/:id/live/*', async (c) => {
   if (!(await stub(c, id).mayUseLive())) return c.json({ error: 'budget' }, 507);
   return routePartyTracksRequest({
     appId: c.env.SFU_APP_ID, token: c.env.SFU_APP_TOKEN, request: c.req.raw, prefix: `/api/rooms/${id}/live`,
+    lockSessionToInitiator: true, // a session can only be used by the device that opened it
     turnServerAppId: c.env.TURN_APP_ID, turnServerAppToken: c.env.TURN_APP_TOKEN,
   });
 });

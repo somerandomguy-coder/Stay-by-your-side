@@ -19,6 +19,7 @@
     "src/api.ts",
     "src/i18n.ts",
     "src/room/useWakeLock.ts",
+    "src/room/StudyTimer.tsx",
     "worker/env.d.ts",
     ".github/**"
   ],
@@ -40,7 +41,7 @@
         "src/camera/blur.ts",
         "worker/budget.ts"
       ],
-      "sources_hash": "sha256:719a65e372e8f0a7"
+      "sources_hash": "sha256:0a8ad834db157081"
     },
     {
       "id": "room-data",
@@ -68,7 +69,7 @@
         "src/pages/Home.tsx",
         "worker/crypto.ts"
       ],
-      "sources_hash": "sha256:958a8a1bca10ba7a"
+      "sources_hash": "sha256:e37990ea721ce997"
     },
     {
       "id": "recording-upload",
@@ -108,7 +109,7 @@
         "src/room/Room.tsx",
         "src/breaks/BreakScene.tsx"
       ],
-      "sources_hash": "sha256:c0d3a910832c11bd"
+      "sources_hash": "sha256:4740bf1f7aee3d85"
     },
     {
       "id": "study-day-state",
@@ -133,7 +134,7 @@
         "shared/tiles.ts",
         "src/room/Room.tsx"
       ],
-      "sources_hash": "sha256:d295cfbb5df759b6"
+      "sources_hash": "sha256:d1bc53c78669f22b"
     },
     {
       "id": "daily-cleanup",
@@ -158,9 +159,10 @@
         "src/room/Room.tsx",
         "src/pages/Demo.tsx",
         "src/room/Company.tsx",
-        "src/timelapse.ts"
+        "src/timelapse.ts",
+        "src/thumbnail.ts"
       ],
-      "sources_hash": "sha256:565d825d37cb1fd6"
+      "sources_hash": "sha256:22801b0bf7ea7198"
     }
   ]
 }
