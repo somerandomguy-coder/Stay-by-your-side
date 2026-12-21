@@ -367,6 +367,10 @@ Until then the app stays at a steady 1 frame per second. Questions for the resea
 
 **Done when:** the same 30 minutes, recorded steady and motion-aware, can be watched side by side, and one is chosen.
 
+### UI experiments *(planned, nothing built yet)*
+
+Five switchable looks for the room, to find out which feels most natural: [ui-experiments.md](ui-experiments.md).
+
 ### Later
 
 Phone recording, break music and effects, room search with public rooms, chat, Pomodoro, streaks.
