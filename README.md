@@ -77,7 +77,7 @@ npm run e2e        # Playwright with Chrome's fake camera and mic (starts the de
 |---|---|
 | Unit | 4am day boundary and daylight saving, default tiles, ranks, the unlock rule, retention |
 | Worker | Spending limits, endings, pausing while a friend is live, who stayed with you, join, PINs and the 15-minute lockout, password, creator controls, origin checks, the 6-person limit, upload limits, locked pieces, breaks, subtitles, 1st/2nd/3rd arrival, a session past 4am, the cleanup alarm, idle rooms |
-| Browser | Live video and sound between two people (a stand-in replaces Cloudflare's SFU; `REAL_SFU=1` uses the real one), study timer, blur, camera and mic released on Stop and removal, live video only with a friend present, join, PIN refusal, break card, recording while offline, refresh, playback, locked piece refused, subtitles, timelapse download |
+| Browser | Live video and sound between two people (a stand-in replaces Cloudflare's SFU; `REAL_SFU=1` uses the real one), study timer, looks and themes, blur, camera and mic released on Stop and removal, live video only with a friend present, join, PIN refusal, break card, recording while offline, refresh, playback, locked piece refused, subtitles, timelapse download |
 
 The fake clock exists only in the test environment (`TEST_CLOCK`), never in production. GitHub runs all three on every push and pull request.
 

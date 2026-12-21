@@ -1,6 +1,8 @@
 # UI experiments
 
-Written 2026-12-22. Status: plan only, nothing built yet.
+Written 2026-12-22. Status: the groundwork, looks 1 and 2, and five themes are built. Looks 3 to 5 wait for what you say about the first two.
+
+**To try them:** add `?looks` to the end of your room's link once. A menu at the top right then switches looks, and the browser remembers it.
 
 Five looks for the room, all switchable in the same room, so they can be compared while really studying. Nothing changes about recording, unlocking or who sees whom.
 
@@ -74,9 +76,13 @@ The main difference from Meet: a meeting is something you look at, but a study r
 - Closing it brings everyone back to the page.
 - Desktop Chrome and Edge first. Elsewhere the button is hidden.
 
+## Themes
+
+Colours are separate from looks, so any theme works with any look. Everyone can pick one, and it's remembered per device: Paper (the default, follows the light or dark setting of the computer), Rosé Pine, Rosé Pine Dawn, Doodle (hand-drawn, like Excalidraw) and Cyberpunk. In "Today" the menu is at the top right. In the other looks it's under More.
+
 ## How to compare them
 
-- A small "Look" menu (Today, 1 to 5) switches instantly. It's hidden from friends: only a browser that opened the room with `?looks` sees it.
+- A small "Look" menu (Today, 1 and 2 so far) switches instantly. It's hidden from friends: only a browser that opened the room with `?looks` sees it.
 - Study at least 30 minutes with each, and at least one session with a friend live. First impressions favour what's new.
 - After each one, answer three things:
   1. What annoyed you, or did you have to search for?
@@ -88,8 +94,8 @@ The main difference from Meet: a meeting is something you look at, but a study r
 
 | Step | What | Done when |
 |---|---|---|
-| 0. Groundwork | Separate the room's logic from its look. Add icon buttons, a "more" menu, a side panel and the Look menu. Fix the repeated messages and the unclear mic button in every look. | Today's look still passes every test |
-| A | Looks 1 and 2 | You've studied with both |
+| 0. Groundwork (built) | Separate the room's logic from its look. Add icon buttons, a "more" menu, a side panel and the Look menu. Fix the repeated messages and the unclear mic button in every look. | Today's look still passes every test |
+| A (built) | Looks 1 and 2 | You've studied with both |
 | B | Look 3 | Enlarging or moving a friend never restarts their video |
 | C | Looks 4 and 5 | You've studied with both |
 | D | Choose, combine, delete the losers | One look left, and its browser tests pass |

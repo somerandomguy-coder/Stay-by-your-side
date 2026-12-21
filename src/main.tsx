@@ -3,7 +3,12 @@ import { createRoot } from 'react-dom/client';
 import { Demo } from './pages/Demo';
 import { Home } from './pages/Home';
 import { RoomPage } from './pages/RoomPage';
+import '@fontsource/patrick-hand';
 import './styles.css';
+import './themes.css';
+import { savedTheme, setTheme } from './theme';
+
+setTheme(savedTheme());
 
 function App() {
   const path = location.pathname;

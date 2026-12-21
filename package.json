@@ -29,6 +29,7 @@
   },
   "homepage": "https://github.com/somerandomguy-coder/Stay-by-your-side#readme",
   "dependencies": {
+    "@fontsource/patrick-hand": "^5.3.1",
     "hono": "^5.0.3",
     "mediabunny": "^1.66.8",
     "partytracks": "^0.0.56",

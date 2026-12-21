@@ -30,8 +30,8 @@ const en = {
   backToStudy: 'Back to studying',
   cameraOn: 'Camera on',
   cameraOff: 'Camera off',
-  micOn: 'Mic on',
-  micOff: 'Mic off',
+  micOn: 'Turn mic on',
+  micOff: 'Turn mic off',
   recording: 'Recording',
   subtitlesSaved: 'Subtitles are being saved',
   rank: '{n} today',
@@ -102,6 +102,17 @@ const en = {
   blurOn: 'Blur camera',
   blurOff: 'Stop blurring',
   cameraHint: 'Not in the mood to be seen? Blur your camera, or point it at your desk.',
+  theme: 'Theme',
+  look: 'Look',
+  lookToday: 'Today',
+  lookMeet: '1. Like Meet',
+  lookQuiet: '2. Quiet desk',
+  more: 'More',
+  close: 'Close',
+  copyLink: 'Copy room link',
+  selfInGrid: 'Show me beside my friends',
+  selfFloat: 'Show me small in a corner',
+  moveSelf: 'Drag to another corner, or use the arrow keys',
 };
 
 type Strings = typeof en;
@@ -207,6 +218,17 @@ const vi: Strings = {
   blurOn: 'Làm mờ camera',
   blurOff: 'Bỏ làm mờ',
   cameraHint: 'Không muốn lộ mặt? Hãy làm mờ camera, hoặc hướng camera vào bàn học.',
+  theme: 'Giao diện màu',
+  look: 'Bố cục',
+  lookToday: 'Hiện tại',
+  lookMeet: '1. Giống Meet',
+  lookQuiet: '2. Bàn học yên tĩnh',
+  more: 'Thêm',
+  close: 'Đóng',
+  copyLink: 'Sao chép đường dẫn phòng',
+  selfInGrid: 'Xếp tôi cạnh bạn bè',
+  selfFloat: 'Thu nhỏ tôi vào góc',
+  moveSelf: 'Kéo sang góc khác, hoặc dùng phím mũi tên',
 };
 
 const zh: Strings = {
@@ -310,6 +332,17 @@ const zh: Strings = {
   blurOn: '模糊摄像头',
   blurOff: '取消模糊',
   cameraHint: '不想露脸？可以模糊摄像头，或把它对准书桌。',
+  theme: '主题',
+  look: '布局',
+  lookToday: '当前',
+  lookMeet: '1. 类似 Meet',
+  lookQuiet: '2. 安静书桌',
+  more: '更多',
+  close: '关闭',
+  copyLink: '复制房间链接',
+  selfInGrid: '把我放在朋友旁边',
+  selfFloat: '把我缩小到角落',
+  moveSelf: '拖到其他角落，或使用方向键',
 };
 
 export const STRINGS: Record<Language, Strings> = { en, vi, zh };

@@ -1,0 +1,45 @@
+/* Paper is the default, in styles.css. A theme changes colours, corners and lettering, never where things are. */
+:root[data-theme='rose-pine'] {
+  color-scheme: dark;
+  --bg: #191724; --fg: #e0def4; --muted: #a19dbb; --card: #1f1d2e; --line: #403d52;
+  --accent: #c4a7e7; --accent-fg: #191724; --rec: #eb6f92; --warn-bg: #3a2f3a; --info-bg: #21303b;
+  --break-bg: linear-gradient(160deg, #403d52, #26233a);
+}
+:root[data-theme='rose-pine-dawn'] {
+  color-scheme: light;
+  --bg: #faf4ed; --fg: #575279; --muted: #6e6a86; --card: #fffaf3; --line: #dfdad9;
+  --accent: #286983; --accent-fg: #fffaf3; --rec: #a3506a; --warn-bg: #fbe8cc; --info-bg: #e4eeee;
+  --break-bg: linear-gradient(160deg, #907aa9, #56708f);
+}
+:root[data-theme='sketch'] {
+  color-scheme: light;
+  --bg: #fffef9; --fg: #1e1e1e; --muted: #5f5f66; --card: #fff; --line: #1e1e1e;
+  --accent: #5b57d1; --accent-fg: #fff; --rec: #c92a2a; --warn-bg: #ffec99; --info-bg: #d0ebff;
+  --break-bg: repeating-linear-gradient(-45deg, #5b57d1 0 9px, #6965db 9px 13px);
+  --font: 'Patrick Hand', 'Segoe Print', 'PingFang SC', 'Microsoft YaHei', cursive;
+  --radius: 14px 20px 12px 22px / 20px 12px 22px 14px; --radius-button: 12px 18px 10px 16px / 16px 10px 18px 12px;
+  font-size: 18px;
+}
+:root[data-theme='sketch'] body { background: radial-gradient(#d9d7cf 1px, transparent 1.5px) 0 0 / 22px 22px; }
+:root[data-theme='sketch'] :is(button, select, input, .card, .panel, .menu, .badge, .company) { border-width: 2px; border-style: solid; }
+:root[data-theme='sketch'] .tile { border: 2.5px solid var(--fg); }
+:root[data-theme='sketch'] .tile:nth-child(3n + 1) { box-shadow: 4px 4px 0 #b2f2bb; }
+:root[data-theme='sketch'] .tile:nth-child(3n + 2) { box-shadow: 4px 4px 0 #ffd8a8; }
+:root[data-theme='sketch'] .tile:nth-child(3n) { box-shadow: 4px 4px 0 #a5d8ff; }
+
+:root[data-theme='cyberpunk'] {
+  color-scheme: dark;
+  --bg: #0b0a16; --fg: #e2f6ff; --muted: #93a4c8; --card: #14132a; --line: #3a2f6b;
+  --accent: #00e5ff; --accent-fg: #06121a; --rec: #ff4f86; --warn-bg: #35300b; --info-bg: #0c2a3a;
+  --break-bg: linear-gradient(160deg, #5b1155, #14264f);
+  --font: 'Cascadia Code', 'Cascadia Mono', Consolas, ui-monospace, 'PingFang SC', 'Microsoft YaHei', monospace;
+  --radius: 3px; --radius-button: 2px;
+  font-size: 15px;
+}
+:root[data-theme='cyberpunk'] body {
+  background: linear-gradient(#ff2a6d0f 1px, transparent 1px) 0 0 / 100% 36px, linear-gradient(90deg, #00e5ff0f 1px, transparent 1px) 0 0 / 36px 100%;
+}
+:root[data-theme='cyberpunk'] .tile { border: 1px solid #00e5ff80; box-shadow: 0 0 14px #00e5ff30; }
+:root[data-theme='cyberpunk'] .tile.reel { border-color: #ff2a6d90; box-shadow: 0 0 14px #ff2a6d30; }
+:root[data-theme='cyberpunk'] :is(h1, .study-timer strong) { color: #fcee0a; text-shadow: 0 0 10px #fcee0a60; }
+:root[data-theme='cyberpunk'] button:hover:not(:disabled) { border-color: var(--accent); box-shadow: 0 0 10px #00e5ff60; }

@@ -1,8 +1,9 @@
 :root {
   --bg: #f6f4ef; --fg: #23211d; --muted: #77726a; --card: #fff; --line: #e3ded4;
   --accent: #2f6f5e; --accent-fg: #fff; --rec: #c62f2f; --warn-bg: #fff4d6; --info-bg: #e8f0ee;
-  font-family: system-ui, -apple-system, 'Segoe UI', 'Noto Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  color: var(--fg); background: var(--bg);
+  --font: system-ui, -apple-system, 'Segoe UI', 'Noto Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --radius: 12px; --radius-button: 8px; --break-bg: linear-gradient(160deg, #3b3a52, #23303a);
+  color-scheme: light dark; font-family: var(--font); color: var(--fg); background: var(--bg);
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #171614; --fg: #ece8e1; --muted: #9c968c; --card: #22201d; --line: #34312c; --accent: #5aa58f; --warn-bg: #3a3220; --info-bg: #1f2b28; }
@@ -10,12 +11,12 @@
 * { box-sizing: border-box; }
 body { margin: 0; }
 button, select, input { font: inherit; }
-button { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
+button { padding: 8px 14px; border-radius: var(--radius-button); border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
 button:disabled { opacity: .5; cursor: default; }
 button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 button.danger { color: var(--rec); }
 button.on { border-color: var(--accent); color: var(--accent); }
-select, input { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+select, input { padding: 8px 10px; border-radius: var(--radius-button); border: 1px solid var(--line); background: var(--card); color: var(--fg); }
 .muted { color: var(--muted); }
 .error { color: var(--rec); }
 .center { min-height: 60vh; display: grid; place-content: center; text-align: center; gap: 12px; padding: 24px; }
@@ -23,7 +24,7 @@ select, input { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--l
 .home { max-width: 440px; margin: 8vh auto; padding: 0 16px; }
 .home h1 { font-size: 32px; margin: 0 0 4px; }
 .tagline { color: var(--muted); margin: 0 0 24px; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 14px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; display: grid; gap: 14px; }
 .card h2 { margin: 0; font-size: 20px; }
 .card label { display: grid; gap: 6px; font-size: 14px; }
 
@@ -39,7 +40,7 @@ select, input { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--l
 .info { background: var(--info-bg); }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-top: 12px; }
-.tile { position: relative; aspect-ratio: 16 / 9; background: #111; border-radius: 12px; overflow: hidden; color: #fff; }
+.tile { position: relative; aspect-ratio: 16 / 9; background: #111; border-radius: var(--radius); overflow: hidden; color: #fff; }
 .tile video, .tile canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tile .mirror { transform: scaleX(-1); }
 .tile.empty { background: var(--card); color: var(--fg); border: 1px dashed var(--line); }
@@ -67,15 +68,84 @@ select, input { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--l
 .company { display: flex; gap: 12px; align-items: center; margin: 10px 0; padding: 10px 14px; border-radius: 10px; background: var(--info-bg); }
 .company ul { list-style: none; margin: 0; padding: 0; flex: 1; display: grid; gap: 4px; }
 
-.break-card { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 4px; background: linear-gradient(160deg, #3b3a52, #23303a); }
+.break-card { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 4px; background: var(--break-bg); }
 .break-emoji { font-size: 44px; }
 .break-name { font-weight: 600; font-size: 18px; }
 .break-label { color: #fffa; font-size: 14px; }
 .break-timer { font-variant-numeric: tabular-nums; font-size: 22px; }
 
 .controls { z-index: 10; position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding: 12px; background: color-mix(in srgb, var(--bg) 92%, transparent); border-top: 1px solid var(--line); backdrop-filter: blur(6px); }
-.panel { margin-top: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 8px; }
+.panel { margin-top: 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 8px; }
 .panel h3, .panel h4 { margin: 4px 0; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .grow { flex: 1; }
 .share { margin-top: 16px; font-size: 13px; word-break: break-all; }
+
+/* ---------- looks that fill the window (1. Like Meet, 2. Quiet desk) ---------- */
+.room.full { max-width: none; height: 100dvh; padding: 0; display: grid; overflow: hidden; color: var(--fg);
+  grid-template: 'head head' auto 'notes notes' auto 'stage side' minmax(0, 1fr) 'bar bar' auto / minmax(0, 1fr) auto; }
+.full .room-header { grid-area: head; padding: 10px 16px 0; min-height: 44px; }
+.full .notes { grid-area: notes; padding: 0 16px; }
+.full .stage { grid-area: stage; position: relative; display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 16px; align-content: center; justify-content: center; overflow: hidden; }
+.full .tile { width: var(--tile, 300px); flex: none; transition: width .25s ease; }
+.full .tile.empty .tile-center { gap: 12px; overflow: auto; }
+.full .share { margin: 0; }
+.full .tile.self.float { position: absolute; z-index: 5; width: clamp(110px, 15vw, 210px); touch-action: none; cursor: grab; border-radius: var(--radius); outline: 2px solid #fff6; }
+.float.br { right: 20px; bottom: 16px; } .float.bl { left: 20px; bottom: 16px; }
+.float.tr { right: 20px; top: 16px; } .float.tl { left: 20px; top: 16px; }
+.full .tile.self.float:focus-visible { outline: 3px solid var(--accent); }
+
+.full .side { grid-area: side; width: 360px; margin: 12px 16px 12px 0; position: relative; display: flex; min-height: 0; }
+.full .side .panel { flex: 1; min-width: 0; margin: 0; padding-top: 52px; overflow: auto; align-content: start; grid-auto-rows: max-content; }
+.side-close { position: absolute; top: 8px; right: 10px; z-index: 2; }
+
+.bar { grid-area: bar; display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; padding: 8px 16px 14px; transition: opacity .6s ease; }
+.bar-info { display: flex; gap: 12px; align-items: baseline; min-width: 0; }
+.bar-info h1 { font-size: 16px; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.full .study-timer { position: static; background: none; padding: 0; white-space: nowrap; }
+.bar-info .study-timer strong { font-size: 18px; }
+.bar-info .study-timer span { display: none; }
+.bar-main, .bar-side { display: flex; gap: 10px; align-items: center; }
+.bar-side { justify-content: flex-end; }
+.round { width: 48px; height: 48px; padding: 0; display: grid; place-content: center; border-radius: 999px; }
+.round.on { background: var(--accent); color: var(--accent-fg); }
+.round:hover { border-color: var(--fg); }
+.round.stop { width: 64px; background: #c62f2f; border-color: #c62f2f; color: #fff; }
+.start { height: 48px; padding: 0 20px; border-radius: 999px; }
+.icon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.icon-more { stroke-width: 3.5; }
+.menu-root { position: relative; }
+.menu { position: absolute; bottom: calc(100% + 10px); left: 50%; translate: -50% 0; z-index: 20; min-width: 190px; width: max-content; max-width: 300px; max-height: 70dvh; overflow: auto; display: grid; gap: 2px; padding: 8px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 8px 30px #0005; }
+.menu button { display: flex; gap: 12px; align-items: center; border-color: transparent; background: none; text-align: left; box-shadow: none; }
+.menu button:hover, .menu button:focus-visible { background: color-mix(in srgb, var(--fg) 10%, transparent); }
+.menu label { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 6px 14px; }
+.menu-group { display: grid; gap: 2px; }
+.menu .emoji { width: 22px; text-align: center; }
+.narrow-only { display: none; }
+
+/* 1. Like Meet: a dark stage in the Paper theme; the other themes keep their own colours */
+:root[data-theme='paper'] .look-meet { color-scheme: dark; --bg: #1f2123; --fg: #eceae6; --muted: #a9a49b; --card: #303338; --line: #474b51; --accent: #7cc4ae; --accent-fg: #10211c; --rec: #ff8a80; --warn-bg: #3a3220; --info-bg: #26343a; background: var(--bg); }
+
+/* 2. Quiet desk: a big timer, friends at a calm size, and buttons that step aside */
+.look-quiet .quiet-timer { display: grid; justify-items: center; }
+.look-quiet .quiet-timer strong { font-size: clamp(40px, 7vw, 76px); font-weight: 600; line-height: 1.1; }
+.look-quiet .quiet-timer .study-timer { display: grid; justify-items: center; color: var(--muted); }
+.look-quiet .quiet-timer strong { color: var(--fg); }
+.look-quiet .stage { gap: 24px; }
+.look-quiet .bar { min-height: 118px; }
+.look-quiet .bar-main { gap: 22px; padding: 10px 22px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); }
+.look-quiet .tile.self.float { position: fixed; right: 16px; bottom: 16px; width: 150px; cursor: default; }
+.look-quiet .bar.idle { opacity: 0; pointer-events: none; }
+
+@media (max-width: 760px) {
+  .full .side { position: fixed; inset: 0 0 80px; width: auto; margin: 8px; z-index: 15; }
+  .bar { grid-template-columns: auto 1fr; padding: 8px 10px 12px; }
+  .bar-info h1, .bar-side { display: none; }
+  .bar-main { justify-content: center; gap: 6px; }
+  .narrow-only { display: grid; }
+  .menu { position: fixed; left: 8px; right: 8px; bottom: 80px; translate: none; width: auto; max-width: none; }
+  .look-quiet .bar-main { gap: 12px; padding: 8px 14px; justify-self: start; }
+  .look-quiet .menu { bottom: 124px; }
+  .look-quiet .tile.self.float { width: 104px; }
+}
+@media (prefers-reduced-motion: reduce) { .full .tile, .bar { transition: none; } }

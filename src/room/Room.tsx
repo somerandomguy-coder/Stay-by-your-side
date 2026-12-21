@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { daysBetween } from '../../shared/day';
-import { BREAK_EMOJI, BREAK_STATUSES, MIN_DAY_MS, type BreakStatus, type Language } from '../../shared/limits';
+import { BREAK_EMOJI, MIN_DAY_MS, type BreakStatus, type Language } from '../../shared/limits';
 import type { Me, MemberState, RoomInfo, RoomState } from '../../shared/protocol';
 import { api } from '../api';
 import { BreakScene } from '../breaks/BreakScene';
 import { blurTrack } from '../camera/blur';
-import { LANGUAGE_NAMES, translator } from '../i18n';
+import { translator } from '../i18n';
 import { Live } from '../live/live';
 import { LiveTile } from '../live/LiveTile';
 import { ReelTile } from '../playback/ReelTile';
@@ -14,7 +14,9 @@ import type { UploadState } from '../recorder/queue';
 import { SpeechDetector } from '../speech/speech';
 import { makeTimelapse } from '../timelapse';
 import { drawThumbnail } from '../thumbnail';
+import { FullBar, LanguageSelect, roomLink, ThemeSelect, TodayBar, type BarProps, type Panel } from './Bars';
 import { CompanyList, CompanyNote } from './Company';
+import { canSwitchLooks, LOOKS, savedLook, saveLook, useTileWidth, type Look } from './layout';
 import { ShareRooms } from './ShareRooms';
 import { StudyTimer } from './StudyTimer';
 import { useRoomSocket } from './useRoomSocket';
@@ -41,7 +43,10 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
   const [blur, setBlur] = useState(localStorage.getItem('sbys-blur') === '1');
   const [blurredCamera, setBlurredCamera] = useState<MediaStream | null>(null);
   const [tracks, setTracks] = useState<{ video?: import('../../shared/protocol').TrackRef; audio?: import('../../shared/protocol').TrackRef }>({});
-  const [panel, setPanel] = useState<'none' | 'add' | 'mine' | 'settings'>('none');
+  const [panel, setPanel] = useState<Panel>('none');
+  const [look, setLook] = useState<Look>(savedLook);
+  const [selfInGrid, setSelfInGrid] = useState(localStorage.getItem('sbys-self-in-grid') === '1');
+  const [stage, setStage] = useState<HTMLElement | null>(null);
 
   const stateRef = useRef<RoomState | null>(null);
   stateRef.current = state;
@@ -189,6 +194,12 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
     watchedLive.current.set(m.id, w);
   }
 
+  const full = look !== 'today';
+  const friends = state?.tiles.length ?? 0;
+  // Your own picture steps aside once you study, so you look at your friends rather than at yourself.
+  const selfFloats = studying && (look === 'quiet' || (look === 'meet' && friends > 0 && !selfInGrid));
+  useTileWidth(stage, Math.max(friends, 1) + (selfFloats ? 0 : 1), look === 'quiet' ? 400 : Infinity, full);
+
   const memberOf = (id: string): MemberState | undefined => state?.members.find((m) => m.id === id);
   const serverOffset = state ? state.now - receivedAt.current : 0;
 
@@ -212,29 +223,43 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
     void api.setLanguage(room.id, l);
   };
 
+  const timer = <StudyTimer activeMs={mine.activeMs} running={mine.active} receivedAt={receivedAt.current} label={t('studiedToday')} />;
+  const bar: BarProps = {
+    t, studying, onBreak, hasCamera, blur, micOn, isOwner: mine.isOwner, breakStatus, setBreakStatus, setOnBreak,
+    start: () => void start(), stop: () => void stop(),
+    toggleBlur: () => { localStorage.setItem('sbys-blur', blur ? '0' : '1'); setBlur(!blur); },
+    toggleMic: () => setMicOn((v) => !v),
+    togglePanel: (p) => setPanel(panel === p ? 'none' : p),
+  };
+
   return (
-    <div className="room">
+    <div className={full ? `room full look-${look}` : 'room'}>
       <header className="room-header">
-        <h1>{state.room.name}</h1>
+        {look !== 'meet' && <h1>{state.room.name}</h1>}
         <div className="badges">
           {recordingNow && <span className="badge rec">● {t('recording')}</span>}
           {mine.rank && hasCamera && <span className="badge rank">{t('rank', { n: ordinal(mine.rank) })}</span>}
           {micOn && recordingNow && <span className="badge notice">🎤 {t('subtitlesSaved')}</span>}
           {upload.pending > 0 && <span className="badge muted">{upload.full ? t('storageFull') : upload.offline ? t('offline') : t('uploading', { n: upload.pending })}</span>}
         </div>
-        <select value={lang} onChange={(e) => changeLang(e.target.value as Language)} aria-label={t('language')}>
-          {Object.entries(LANGUAGE_NAMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
+        {canSwitchLooks() && (
+          <select value={look} aria-label={t('look')} onChange={(e) => { const next = e.target.value as Look; saveLook(next); setLook(next); }}>
+            {Object.entries(LOOKS).map(([k, name]) => <option key={k} value={k}>{t(name)}</option>)}
+          </select>
+        )}
+        {!full && <><ThemeSelect t={t} /><LanguageSelect lang={lang} onChange={changeLang} t={t} /></>}
       </header>
 
-      <CompanyNote roomId={room.id} company={mine.company} t={t} duration={duration} labelFor={labelFor} />
-      {frameMethod() === 'bitmaps' && studying && <div className="warning">{t('firefoxWarning')}</div>}
-      {noCamera && <div className="warning">{t('noCamera')}</div>}
-      {!state.liveEnabled && state.tiles.some((x) => x.kind === 'live') && <div className="info">{t('liveOff')}</div>}
+      <div className="notes">
+        <CompanyNote roomId={room.id} company={mine.company} t={t} duration={duration} labelFor={labelFor} />
+        {frameMethod() === 'bitmaps' && studying && <div className="warning">{t('firefoxWarning')}</div>}
+        {noCamera && <div className="warning">{t('noCamera')}</div>}
+        {look === 'quiet' && <div className="quiet-timer">{timer}</div>}
+      </div>
 
-      <main className="grid">
-        <SelfTile stream={shownCamera} hint={studying ? '' : t('cameraHint')} name={t('you')} onBreak={onBreak} status={breakStatus} recording={recordingNow} t={t}
-          timer={<StudyTimer activeMs={mine.activeMs} running={mine.active} receivedAt={receivedAt.current} label={t('studiedToday')} />} />
+      <main ref={setStage} className={full ? 'stage' : 'grid'}>
+        <SelfTile stream={shownCamera} hint={studying ? '' : t('cameraHint')} name={t('you')} onBreak={onBreak} status={breakStatus} t={t}
+          timer={full ? null : timer} floats={!selfFloats ? undefined : look === 'meet' ? 'movable' : 'fixed'} />
         {state.tiles.map((tile) => {
           const m = memberOf(tile.memberId);
           if (!m) return null;
@@ -267,33 +292,17 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
               onProgress={(v) => progress.current.set(key, { pos: v.positionMs, ended: v.ended })} />
           );
         })}
-        {state.tiles.length === 0 && <div className="tile empty"><div className="tile-center muted">{t('noOneYet')}</div></div>}
+        {state.tiles.length === 0 && <div className="tile empty"><div className="tile-center muted">{t('noOneYet')}{full && <ShareLink t={t} />}</div></div>}
       </main>
 
-      <footer className="controls">
-        {!studying
-          ? <button className="primary" onClick={start}>{t('startStudying')}</button>
-          : <>
-              {hasCamera && (!onBreak
-                ? <button onClick={() => setOnBreak(true)}>{t('takeBreak')}</button>
-                : <button className="primary" onClick={() => setOnBreak(false)}>{t('backToStudy')}</button>)}
-              {hasCamera && (
-                <select value={breakStatus} onChange={(e) => setBreakStatus(e.target.value as BreakStatus)} aria-label={t('breakStatus')}>
-                  {BREAK_STATUSES.map((s) => <option key={s} value={s}>{BREAK_EMOJI[s]} {t(s)}</option>)}
-                </select>
-              )}
-              <button onClick={stop}>{t('stopStudying')}</button>
-            </>}
-        <button aria-pressed={blur} className={blur ? 'on' : ''} onClick={() => {
-          localStorage.setItem('sbys-blur', blur ? '0' : '1');
-          setBlur(!blur);
-        }}>{blur ? t('blurOff') : t('blurOn')}</button>
-        <button onClick={() => setMicOn((v) => !v)} className={micOn ? 'on' : ''}>{micOn ? t('micOff') : t('micOn')}</button>
-        <button onClick={() => setPanel(panel === 'add' ? 'none' : 'add')}>{t('addRecording')}</button>
-        <button onClick={() => setPanel(panel === 'mine' ? 'none' : 'mine')}>{t('myRecording')}</button>
-        {mine.isOwner && <button onClick={() => setPanel(panel === 'settings' ? 'none' : 'settings')}>{t('creatorControls')}</button>}
-      </footer>
+      {full
+        ? <FullBar {...bar} look={look} lang={lang} changeLang={changeLang} recording={recordingNow}
+            info={look === 'meet' && <>{timer}<h1>{state.room.name}</h1></>}
+            self={look === 'meet' && studying && friends > 0 ? { inGrid: selfInGrid, toggle: () => { localStorage.setItem('sbys-self-in-grid', selfInGrid ? '0' : '1'); setSelfInGrid(!selfInGrid); } } : undefined} />
+        : <TodayBar {...bar} />}
 
+      {panel !== 'none' && <aside className="side">
+      {full && <button className="side-close" aria-label={t('close')} title={t('close')} onClick={() => setPanel('none')}>×</button>}
       {panel === 'add' && (
         <section className="panel">
           <h3>{t('addRecording')}</h3>
@@ -312,22 +321,49 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
         <CompanyList company={mine.company} t={t} duration={duration} labelFor={labelFor} />
       </MyPanel>}
       {panel === 'settings' && <SettingsPanel room={state.room} members={state.members} meId={mine.id} t={t} />}
-      <ShareLink t={t} />
+      </aside>}
+      {!full && <ShareLink t={t} />}
     </div>
   );
 }
 
 type T = ReturnType<typeof translator>['t'];
 
-function SelfTile({ stream, hint, name, onBreak, status, recording, timer, t }: { timer: React.ReactNode; stream: MediaStream | null; hint: string; name: string; onBreak: boolean; status: BreakStatus; recording: boolean; t: T }) {
+const CORNERS = ['br', 'bl', 'tr', 'tl'] as const;
+type Corner = (typeof CORNERS)[number];
+
+/** `floats`: small in a corner instead of between your friends. Movable means you can pick the corner. */
+function SelfTile({ stream, hint, name, onBreak, status, timer, floats, t }: { timer: React.ReactNode; stream: MediaStream | null; hint: string; name: string; onBreak: boolean; status: BreakStatus; floats?: 'movable' | 'fixed'; t: T }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => { if (ref.current) ref.current.srcObject = stream; }, [stream]);
+  const [corner, setCorner] = useState<Corner>(() => CORNERS.find((c) => c === localStorage.getItem('sbys-self-corner')) ?? 'br');
+  const from = useRef<{ x: number; y: number } | null>(null);
+  const moveTo = (c: string) => { localStorage.setItem('sbys-self-corner', c); setCorner(c as Corner); };
+  const letGo = (e: React.PointerEvent<HTMLDivElement>) => { from.current = null; e.currentTarget.style.translate = ''; };
+  const move = floats !== 'movable' ? {} : {
+    tabIndex: 0, role: 'group', 'aria-label': `${name}. ${t('moveSelf')}`, title: t('moveSelf'),
+    onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => { from.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); },
+    onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
+      if (from.current) e.currentTarget.style.translate = `${e.clientX - from.current.x}px ${e.clientY - from.current.y}px`;
+    },
+    onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!from.current) return;
+      const me = e.currentTarget.getBoundingClientRect(), all = e.currentTarget.parentElement!.getBoundingClientRect();
+      const low = me.top + me.height / 2 > all.top + all.height / 2, right = me.left + me.width / 2 > all.left + all.width / 2;
+      letGo(e);
+      moveTo((low ? 'b' : 't') + (right ? 'r' : 'l'));
+    },
+    onPointerCancel: letGo,
+    onKeyDown: (e: React.KeyboardEvent) => {
+      const next = { ArrowUp: `t${corner[1]}`, ArrowDown: `b${corner[1]}`, ArrowLeft: `${corner[0]}l`, ArrowRight: `${corner[0]}r` }[e.key];
+      if (next) { e.preventDefault(); moveTo(next); }
+    },
+  };
   return (
-    <div className="tile self">
+    <div className={`tile self ${floats ? 'float' : ''} ${floats === 'movable' ? corner : ''}`} {...move}>
       <video ref={ref} autoPlay playsInline muted className="mirror" />
       <div className="tile-top">
         <span className="tile-name">{name}</span>
-        {recording && <span className="tag rec">● {t('recording')}</span>}
         {onBreak && <span className="tag">{BREAK_EMOJI[status]} {t('onBreak')}</span>}
       </div>
       {hint && <div className="tile-center muted">{hint}</div>}
@@ -427,8 +463,8 @@ function ShareLink({ t }: { t: T }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="share">
-      <span className="muted">{t('shareLink')}</span> <code>{location.href}</code>{' '}
-      <button onClick={async () => { await navigator.clipboard.writeText(location.href); setCopied(true); }}>{copied ? t('copied') : t('copy')}</button>
+      <span className="muted">{t('shareLink')}</span> <code>{roomLink()}</code>{' '}
+      <button onClick={async () => { await navigator.clipboard.writeText(roomLink()); setCopied(true); }}>{copied ? t('copied') : t('copy')}</button>
     </div>
   );
 }

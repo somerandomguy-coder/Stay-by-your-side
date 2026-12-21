@@ -20,6 +20,9 @@
     "src/i18n.ts",
     "src/room/useWakeLock.ts",
     "src/room/StudyTimer.tsx",
+    "src/room/Bars.tsx",
+    "src/room/layout.ts",
+    "src/theme.ts",
     "worker/env.d.ts",
     ".github/**"
   ],
@@ -42,7 +45,7 @@
         "worker/budget.ts",
         "worker/sharing.ts"
       ],
-      "sources_hash": "sha256:f3ebab37d3019be9"
+      "sources_hash": "sha256:d237e7a7055a295b"
     },
     {
       "id": "room-data",
@@ -111,7 +114,7 @@
         "src/room/Room.tsx",
         "src/breaks/BreakScene.tsx"
       ],
-      "sources_hash": "sha256:e4bfcc30bdf2f7a4"
+      "sources_hash": "sha256:33bbab15668fe0e7"
     },
     {
       "id": "study-day-state",
@@ -136,7 +139,7 @@
         "shared/tiles.ts",
         "src/room/Room.tsx"
       ],
-      "sources_hash": "sha256:f237d312812236fd"
+      "sources_hash": "sha256:5da7184c8f844176"
     },
     {
       "id": "daily-cleanup",
@@ -165,7 +168,7 @@
         "src/thumbnail.ts",
         "src/room/ShareRooms.tsx"
       ],
-      "sources_hash": "sha256:acd5d87627d2a888"
+      "sources_hash": "sha256:23bbb6944d61d18d"
     },
     {
       "id": "share-with-rooms",

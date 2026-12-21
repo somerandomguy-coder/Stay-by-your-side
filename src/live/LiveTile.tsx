@@ -34,7 +34,7 @@ export function LiveTile(p: { live: Live | null; name: string; video?: TrackRef;
       <audio ref={audioEl} autoPlay />
       <div className="tile-top">
         <span className="tile-name">{p.name}</span>
-        <span className="tag live-tag">● {p.liveText}</span>
+        {!p.note && <span className="tag live-tag">● {p.liveText}</span>}
         {p.mic && <span className="tag">🎤</span>}
       </div>
       {!p.video && <div className="tile-center muted">{p.note ?? '…'}</div>}
