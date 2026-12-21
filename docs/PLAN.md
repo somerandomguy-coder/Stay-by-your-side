@@ -345,6 +345,13 @@ Bugs found while reviewing the code:
 
 **Done when:** each item has an automated test, except the real laptop test. The screen lock, subtitle timing and an hour-long timelapse have browser tests too.
 
+### Step 10: Study once, appear in several rooms
+
+- [x] A switch per room in "My recording", off by default, with separate permission for subtitles.
+- [x] Send the part of today recorded before turning it on.
+- [x] Take a copy back, and delete every copy together with the recording.
+- [x] Copies wait when storage is full, and stop when you leave the other room.
+
 ### Motion-aware recording *(research until 2026-12-23, build nothing before then)*
 
 The idea: let the recording choose its own pace. Take more frames when something happens (stretching, laughing, a page turning) and hold still when nothing does. It would combine what was fun about 1 frame per second and about the 3-second clips.

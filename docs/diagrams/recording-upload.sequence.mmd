@@ -30,6 +30,7 @@ sequenceDiagram
             R->>R: start_ms = recorded_ms, rank after the first minute
             R-->>P: 200 {startMs}
             P->>Q: remove piece
+            R->>R: queue a copy for each other room you share with (see share-with-rooms)
         else refused for good (400, 403, 413, 429)
             R-->>P: error
             P->>Q: drop piece

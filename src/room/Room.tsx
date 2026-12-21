@@ -15,6 +15,7 @@ import { SpeechDetector } from '../speech/speech';
 import { makeTimelapse } from '../timelapse';
 import { drawThumbnail } from '../thumbnail';
 import { CompanyList, CompanyNote } from './Company';
+import { ShareRooms } from './ShareRooms';
 import { StudyTimer } from './StudyTimer';
 import { useRoomSocket } from './useRoomSocket';
 import { useWakeLock } from './useWakeLock';
@@ -370,6 +371,7 @@ function MyPanel({ roomId, me, t, lang, duration, today, children }: { roomId: s
         }}>{t('deleteMyRecording')}</button>
       </div>
       {err && <p className="error">{err}</p>}
+      <ShareRooms roomId={roomId} day={day} recordedMs={me.recordedMs} t={t} duration={duration} />
       {children}
       <h4>{t('myLines')}</h4>
       {lines.map((l) => (

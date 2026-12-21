@@ -46,6 +46,14 @@ Live video can't be measured exactly, because it flows between browsers and the 
 
 A stranger could still use up the shared 8 GB. That pauses new uploads for everyone, but it can't run up a bill.
 
+## Why other rooms get their own copy
+
+Someone in several rooms can study once and appear in all of them. Each room keeps its own file rather than pointing at a shared one, so deleting, expiry and storage limits work the same for every recording, and deleting one room can't break another. The cost is space: three rooms use three times as much.
+
+The rooms copy between themselves on the server. The browser only fetches a one-time ticket from the other room, which proves it's signed in there, so "you can't upload a video" still holds. Friends aren't told that a recording came from another room. Subtitles need their own permission, because words meant for one group may not suit another.
+
+A copy sent later in the day takes the next free "today" rank, since ranks already handed out never change. Deleting in the room you studied in removes every copy; deleting in a room that received a copy removes it only there.
+
 ## Smaller choices
 
 - **Blur covers the whole picture.** It shrinks each frame to 32 pixels wide and stretches it back. That works in every browser and can't miss a face the way detection can. It happens in the browser before recording or sending, and until the blurred copy is ready nothing is shown or sent.

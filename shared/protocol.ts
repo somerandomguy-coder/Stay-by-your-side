@@ -28,6 +28,9 @@ export interface RecordingInfo { memberId: string; dayKey: string; recordedMs: n
 /** A friend who studied with one of your recordings. Only you see this. */
 export interface CompanyInfo { viewerId: string; name: string; viewerDay: string; dayKey: string; watchedMs: number; stayedToEnd: boolean }
 
+/** Another of your rooms that gets a copy of your recording. Only you see this. Times are for one day. */
+export interface ShareInfo { roomId: string; name: string; on: boolean; subtitles: boolean; sentMs: number; waitingMs: number; unsentMs: number }
+
 /** Sent by the server to each socket whenever something changes. */
 export interface RoomState {
   t: 'state';

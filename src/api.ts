@@ -1,4 +1,4 @@
-import type { ApiError, Me, RoomInfo } from '../shared/protocol';
+import type { ApiError, Me, RoomInfo, ShareInfo } from '../shared/protocol';
 
 export class ApiFailure extends Error {
   constructor(public error: ApiError | string, public status: number, public retryAfterMs?: number) { super(error); }
@@ -26,6 +26,11 @@ export const api = {
   deleteReel: (id: string, memberId: string, dayKey: string) => call('DELETE', `/api/rooms/${id}/reels/${memberId}/${dayKey}`),
   myLines: (id: string, dayKey: string) => call<{ lines: { id: number; atMs: number; text: string }[] }>('GET', `/api/rooms/${id}/my/${dayKey}/lines`),
   deleteLine: (id: string, lineId: number) => call('DELETE', `/api/rooms/${id}/lines/${lineId}`),
+  shareTicket: (id: string) => call<{ ticket: string }>('POST', `/api/rooms/${id}/share-ticket`),
+  shares: (id: string, dayKey: string) => call<{ shares: ShareInfo[] }>('GET', `/api/rooms/${id}/shares/${dayKey}`),
+  setShare: (id: string, target: string, b: { on: boolean; subtitles: boolean; ticket?: string }) => call('PUT', `/api/rooms/${id}/shares/${target}/settings`, b),
+  sendDay: (id: string, target: string, dayKey: string) => call('POST', `/api/rooms/${id}/shares/${target}/days/${dayKey}`),
+  takeBack: (id: string, target: string, dayKey: string) => call('DELETE', `/api/rooms/${id}/shares/${target}/days/${dayKey}`),
   resetPin: (id: string, memberId: string) => call('POST', `/api/rooms/${id}/admin/reset-pin`, { memberId }),
   remove: (id: string, memberId: string) => call('POST', `/api/rooms/${id}/admin/remove`, { memberId }),
   setDemo: (id: string, enabled: boolean) => call('POST', `/api/rooms/${id}/admin/demo`, { enabled }),

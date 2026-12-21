@@ -44,7 +44,7 @@ describe('daily order and badges', () => {
   });
 
   it('starts a new day at 4am, in the room timezone, across a daylight-saving change', async () => {
-    // New York clocks go back on 2036-11-02. 3:30am that night is still the 31st's day.
+    // New York clocks go back on 2036-11-02. 3:30am that night is still the 1st's day.
     const before = Date.parse('2036-11-02T03:30:00-05:00');
     const { roomId, owner } = await createRoom({ timezone: 'America/New_York', at: before });
     const s = await Socket.open(roomId, owner);

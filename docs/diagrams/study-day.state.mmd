@@ -1,12 +1,12 @@
 %% Lifecycle of one person's study day and its recording (study_day row + pieces)
 stateDiagram-v2
     direction LR
-    [*] --> Started: first active moment of a new session
+    [*] --> Started: first active moment of a new session, or first copy from another room
     Started --> Recording: first piece uploaded
     Recording --> Ranked: 1 minute recorded, gets 1st/2nd/... badge
     Ranked --> Ranked: more pieces
     Recording --> Finished: session ends under 1 minute
-    Ranked --> Finished: 2 min after stopping or leaving (a break doesn't count)
+    Ranked --> Finished: 2 min after stopping or leaving (a break doesn't count), here or in the room it is copied from
     Finished --> Ranked: person studies again the same day
     Finished --> Discarded: next 4am cleanup, under 1 minute
     Finished --> Expired: 7 days old, or 30 days if their latest day

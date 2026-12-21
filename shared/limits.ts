@@ -1,5 +1,6 @@
 // Every number the product rules and the budget depend on, in one place.
 export const MAX_LIVE = 6;
+export const MAX_SHARE_ROOMS = 5; // other rooms one person can share their recording to
 export const DAY_START_HOUR = 4;
 
 export const PIECE_MS = 60_000;

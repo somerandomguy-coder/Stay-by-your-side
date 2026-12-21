@@ -136,6 +136,23 @@ app.post('/api/rooms/:id/views', async (c) => {
   return result(c, await stub(c, c.req.param('id')!).setView(token(c), String(body.memberId), String(body.dayKey), body.action));
 });
 
+// Copies of your recording in your other rooms. The ticket comes from the other room, so it proves
+// that this browser is signed in to both.
+app.post('/api/rooms/:id/share-ticket', async (c) => result(c, await stub(c, c.req.param('id')!).shareTicket(token(c))));
+app.get('/api/rooms/:id/shares/:dayKey', async (c) => result(c, await stub(c, c.req.param('id')!).shares(token(c), c.req.param('dayKey')!)));
+app.use('/api/rooms/:id/shares/:target/*', async (c, next) => {
+  if (c.req.method !== 'GET' && !ROOM_ID.test(c.req.param('target')!)) return c.json({ error: 'not_found' }, 404);
+  await next();
+});
+app.put('/api/rooms/:id/shares/:target/settings', async (c) => {
+  const body = await readJson(c);
+  return result(c, await stub(c, c.req.param('id')!).setShare(token(c), c.req.param('target')!, !!body.on, !!body.subtitles, typeof body.ticket === 'string' ? body.ticket : undefined));
+});
+app.post('/api/rooms/:id/shares/:target/days/:dayKey', async (c) =>
+  result(c, await stub(c, c.req.param('id')!).sendDay(token(c), c.req.param('target')!, c.req.param('dayKey')!)));
+app.delete('/api/rooms/:id/shares/:target/days/:dayKey', async (c) =>
+  result(c, await stub(c, c.req.param('id')!).takeBack(token(c), c.req.param('target')!, c.req.param('dayKey')!)));
+
 app.post('/api/rooms/:id/speech', async (c) => {
   const len = Number(c.req.header('Content-Length') ?? 0);
   if (len > PIECE_MAX_BYTES) return c.json({ error: 'too_large' }, 413);

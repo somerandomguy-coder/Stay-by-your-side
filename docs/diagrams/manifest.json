@@ -39,9 +39,10 @@
         "src/speech/speech.ts",
         "src/live/LiveTile.tsx",
         "src/camera/blur.ts",
-        "worker/budget.ts"
+        "worker/budget.ts",
+        "worker/sharing.ts"
       ],
-      "sources_hash": "sha256:0a8ad834db157081"
+      "sources_hash": "sha256:f3ebab37d3019be9"
     },
     {
       "id": "room-data",
@@ -50,9 +51,10 @@
       "file": "docs/diagrams/room-data.erd.mmd",
       "description": "Every table the Room Durable Object keeps, with keys and the columns the rules depend on.",
       "sources": [
-        "worker/room.ts"
+        "worker/room.ts",
+        "worker/sharing.ts"
       ],
-      "sources_hash": "sha256:482c2902c39bfc30"
+      "sources_hash": "sha256:f10a2cff39d4957d"
     },
     {
       "id": "join-and-presence",
@@ -69,7 +71,7 @@
         "src/pages/Home.tsx",
         "worker/crypto.ts"
       ],
-      "sources_hash": "sha256:e37990ea721ce997"
+      "sources_hash": "sha256:a98521b40040057d"
     },
     {
       "id": "recording-upload",
@@ -83,7 +85,7 @@
         "worker/budget.ts",
         "shared/limits.ts"
       ],
-      "sources_hash": "sha256:55c73da722126fcd"
+      "sources_hash": "sha256:bf845b68c96c8328"
     },
     {
       "id": "locked-playback",
@@ -96,7 +98,7 @@
         "shared/unlock.ts",
         "worker/room.ts"
       ],
-      "sources_hash": "sha256:04b34728605c1525"
+      "sources_hash": "sha256:b802eae902a40ed1"
     },
     {
       "id": "presence-state",
@@ -109,7 +111,7 @@
         "src/room/Room.tsx",
         "src/breaks/BreakScene.tsx"
       ],
-      "sources_hash": "sha256:4740bf1f7aee3d85"
+      "sources_hash": "sha256:e4bfcc30bdf2f7a4"
     },
     {
       "id": "study-day-state",
@@ -122,7 +124,7 @@
         "shared/retention.ts",
         "shared/day.ts"
       ],
-      "sources_hash": "sha256:7df484d1230992a0"
+      "sources_hash": "sha256:5b2260d89b05f115"
     },
     {
       "id": "default-tiles",
@@ -134,7 +136,7 @@
         "shared/tiles.ts",
         "src/room/Room.tsx"
       ],
-      "sources_hash": "sha256:d1bc53c78669f22b"
+      "sources_hash": "sha256:f237d312812236fd"
     },
     {
       "id": "daily-cleanup",
@@ -146,7 +148,7 @@
         "worker/room.ts",
         "shared/retention.ts"
       ],
-      "sources_hash": "sha256:8771f97b59ad2938"
+      "sources_hash": "sha256:5ee8129c61e450b6"
     },
     {
       "id": "roles",
@@ -160,9 +162,22 @@
         "src/pages/Demo.tsx",
         "src/room/Company.tsx",
         "src/timelapse.ts",
-        "src/thumbnail.ts"
+        "src/thumbnail.ts",
+        "src/room/ShareRooms.tsx"
       ],
-      "sources_hash": "sha256:22801b0bf7ea7198"
+      "sources_hash": "sha256:acd5d87627d2a888"
+    },
+    {
+      "id": "share-with-rooms",
+      "title": "Sharing with your other rooms",
+      "type": "mermaid-sequence",
+      "file": "docs/diagrams/share-with-rooms.sequence.mmd",
+      "description": "How a recording is copied from the room you study in to other rooms you belong to, and taken back.",
+      "sources": [
+        "worker/sharing.ts",
+        "src/room/ShareRooms.tsx"
+      ],
+      "sources_hash": "sha256:c2e738c7827c0594"
     }
   ]
 }

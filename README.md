@@ -38,7 +38,7 @@ flowchart LR
     livec <-->|WebRTC| sfu
 ```
 
-All ten design diagrams (data, sequences, state machines, cleanup, roles) are in [docs/diagrams](docs/diagrams/README.md). Why things are built this way is in [docs/decisions.md](docs/decisions.md), and the original plan is in [docs/PLAN.md](docs/PLAN.md).
+All eleven design diagrams (data, sequences, state machines, cleanup, roles) are in [docs/diagrams](docs/diagrams/README.md). Why things are built this way is in [docs/decisions.md](docs/decisions.md), and the original plan is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Measured numbers (step 0, real camera, Chrome on Windows)
 
@@ -114,6 +114,7 @@ Create a room, study in it with your own camera (only your own footage), then op
 - PINs and passwords are salted and hashed.
 - You can blur your camera. The clear picture then never leaves your device.
 - Friends can see how long you studied with their recording.
+- You can share your recording with your other rooms (off by default). Friends there aren't told which other rooms you're in.
 - Recordings never contain audio. Speech becomes text and the audio is thrown away.
 - Recordings are kept 7 days. Each person's latest day is kept up to 30 days, and unused rooms delete themselves after 30 days.
 - This repo is public: never commit `.dev.vars`, room links, or recordings of real people.

@@ -26,6 +26,7 @@ flowchart LR
     play -->|"GET next unlocked pieces"| worker
     speech -->|"POST clip"| worker
     room <-->|"reserve before spending"| budget
+    room -->|"copy a recording to your other rooms"| room
     room -->|"put / get / delete pieces"| r2
     room -->|"transcribe, audio discarded"| ai
     livec <-->|"/live/* after membership check"| worker

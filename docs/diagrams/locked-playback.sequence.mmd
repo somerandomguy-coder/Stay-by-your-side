@@ -8,7 +8,7 @@ sequenceDiagram
     participant S as R2
 
     V->>T: Start studying (camera on)
-    loop every 20 s, sooner near the end of what it has
+    loop every 45 s, sooner near the end of what it has
         T->>W: GET /reels/:member/:day/next?from=ms
         W->>R: next(...)
         R->>R: First time? save base_active_ms = viewer active time

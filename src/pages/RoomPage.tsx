@@ -4,6 +4,7 @@ import type { Me, RoomInfo } from '../../shared/protocol';
 import { api, ApiFailure } from '../api';
 import { translator } from '../i18n';
 import { Room } from '../room/Room';
+import { rememberRoom } from '../room/ShareRooms';
 
 type Phase = { k: 'loading' } | { k: 'missing' } | { k: 'join'; room: RoomInfo } | { k: 'in'; room: RoomInfo; me: Me };
 
@@ -21,6 +22,8 @@ export function RoomPage({ roomId }: { roomId: string }) {
     }
   };
   useEffect(() => { void load(); }, [roomId]);
+
+  useEffect(() => { if (phase.k === 'in') rememberRoom(phase.room.id, phase.room.name); }, [phase]);
 
   const lang = ((localStorage.getItem('sbys-lang') as Language) || (phase.k === 'join' || phase.k === 'in' ? phase.room.language : 'en'));
   const { t } = translator(lang);

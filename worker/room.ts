@@ -14,6 +14,7 @@ import { daysToDelete, isRoomIdle, nextRank } from '../shared/retention';
 import { applyViews, defaultTiles, type Tile } from '../shared/tiles';
 import { releasePieces, unlockedMs } from '../shared/unlock';
 import type { Budget } from './budget';
+import { Sharing, SHARING_SCHEMA, type NewPiece, type SharedLine, type SharedPiece } from './sharing';
 import { hashSecret, randomHex, randomToken, sha256Hex, verifySecret } from './crypto';
 
 type Fail = { ok: false; error: ApiError; retryAfterMs?: number };
@@ -56,11 +57,13 @@ CREATE TABLE IF NOT EXISTS study_day (
 );
 CREATE TABLE IF NOT EXISTS piece (
   id TEXT PRIMARY KEY, member_id TEXT NOT NULL, day_key TEXT NOT NULL, start_ms INTEGER NOT NULL,
-  duration_ms INTEGER NOT NULL, r2_key TEXT NOT NULL, codec TEXT NOT NULL, bytes INTEGER NOT NULL
+  duration_ms INTEGER NOT NULL, r2_key TEXT NOT NULL, codec TEXT NOT NULL, bytes INTEGER NOT NULL,
+  source TEXT -- where a copy from another room came from; NULL when recorded here
 );
 CREATE INDEX IF NOT EXISTS piece_reel ON piece (member_id, day_key, start_ms);
 CREATE TABLE IF NOT EXISTS line (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, member_id TEXT NOT NULL, day_key TEXT NOT NULL, at_ms INTEGER NOT NULL, text TEXT NOT NULL
+  id INTEGER PRIMARY KEY AUTOINCREMENT, member_id TEXT NOT NULL, day_key TEXT NOT NULL, at_ms INTEGER NOT NULL, text TEXT NOT NULL,
+  source TEXT
 );
 CREATE INDEX IF NOT EXISTS line_reel ON line (member_id, day_key, at_ms);
 CREATE TABLE IF NOT EXISTS view (
@@ -75,7 +78,7 @@ CREATE TABLE IF NOT EXISTS presence (
 );
 CREATE TABLE IF NOT EXISTS attempt (key TEXT PRIMARY KEY, count INTEGER NOT NULL, locked_until INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
-`;
+${SHARING_SCHEMA}`;
 
 const validName = (s: unknown): s is string => typeof s === 'string' && s.trim().length >= 1 && s.trim().length <= 30;
 const validPin = (s: unknown): s is string => typeof s === 'string' && /^\d{4,8}$/.test(s);
@@ -87,16 +90,27 @@ export class Room extends DurableObject<Env> {
   /** "Who stayed with you" is the most expensive part of the room state, so it's reused for a few minutes. */
   private company = new Map<string, { at: number; list: CompanyInfo[] }>();
 
+  private sharing: Sharing;
+
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.sql.exec(SCHEMA);
     // Answer keep-alive pings without waking the room.
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
-    // Rooms made before `paused_at_ms` existed.
-    if (!this.all<{ name: string }>(`SELECT name FROM pragma_table_info('view')`).some((c) => c.name === 'paused_at_ms')) {
-      this.sql.exec(`ALTER TABLE view ADD COLUMN paused_at_ms INTEGER`);
+    // Rooms made before these columns existed.
+    for (const [table, column, type] of [['view', 'paused_at_ms', 'INTEGER'], ['piece', 'source', 'TEXT'], ['line', 'source', 'TEXT']]) {
+      if (!this.all<{ name: string }>(`SELECT name FROM pragma_table_info('${table}')`).some((c) => c.name === column)) {
+        this.sql.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+      }
     }
+    this.sharing = new Sharing({
+      env, one: (q, ...a) => this.one(q, ...a), all: (q, ...a) => this.all(q, ...a), run: (q, ...a) => { this.sql.exec(q, ...a); },
+      now: () => this.now(), room: () => this.room(), isActive: (id) => this.presence(id).active_since !== null,
+      storePiece: (id, p) => this.storePiece(id, p),
+      deleteDay: (id, day) => this.deleteDay(id, day, false),
+      syncStored: () => this.syncStored(this.room()!.room_id), broadcast: () => this.broadcast(), wakeAt: (ms) => this.wakeAt(ms),
+    });
   }
 
   // ---------- small helpers ----------
@@ -165,7 +179,7 @@ export class Room extends DurableObject<Env> {
     this.sql.exec(`INSERT INTO member (id, name, pin_hash, is_owner, created_at) VALUES (?, ?, ?, 1, ?)`,
       memberId, input.creatorName.trim(), pinHash, now);
     const token = await this.newDevice(memberId);
-    await this.ctx.storage.setAlarm(nextDayStart(now, input.timezone));
+    await this.setDailyAlarm(nextDayStart(now, input.timezone));
     return { ok: true as const, token, me: this.meOf(this.one<MemberRow>(`SELECT * FROM member WHERE id = ?`, memberId)!) };
   }
 
@@ -383,7 +397,10 @@ export class Room extends DurableObject<Env> {
     if (connected && s.recorder && s.camera && deviceHash) p.recorder_device = deviceHash;
     this.savePresence(p);
     const shown = !!(p.camera || p.on_break);
-    if (shown !== wasShown) this.pauseViewsOf(memberId, shown, now);
+    if (shown !== wasShown) {
+      this.pauseViewsOf(memberId, shown, now);
+      if (p.session_day) void this.sharing.tell(memberId, p.session_day, shown);
+    }
   }
 
   /**
@@ -568,7 +585,6 @@ export class Room extends DurableObject<Env> {
   async putPiece(input: { token: string | null; pieceId: string; dayKey: string; durationMs: number; codec: string; body: ArrayBuffer }) {
     const a = await this.auth(input.token);
     if (!a) return fail('unauthorized');
-    const r = this.room()!;
     if (!/^[\w-]{8,64}$/.test(input.pieceId) || !/^\d{4}-\d{2}-\d{2}$/.test(input.dayKey)) return fail('bad_request');
     if (!CODECS.includes(input.codec as Codec)) return fail('bad_request');
     if (!(input.durationMs > 0 && input.durationMs <= PIECE_MAX_MS)) return fail('bad_request');
@@ -579,8 +595,20 @@ export class Room extends DurableObject<Env> {
     if (dup) return dup.member_id === a.member.id ? { ok: true as const, startMs: dup.start_ms } : fail('forbidden');
 
     if (this.presence(a.member.id).recorder_device !== a.deviceHash) return fail('not_recorder');
+    const stored = await this.storePiece(a.member.id, {
+      pieceId: input.pieceId, dayKey: input.dayKey, durationMs: input.durationMs, codec: input.codec, body: input.body, source: null,
+    });
+    if (stored.ok) this.sharing.pieceStored(a.member.id, input.pieceId, input.dayKey);
+    return stored;
+  }
+
+  /** Put one piece at the end of a person's day, whether recorded here or copied from another room. */
+  private async storePiece(memberId: string, input: NewPiece): Promise<{ ok: true; startMs: number } | Fail> {
+    const r = this.room()!;
+    const dup = this.one<PieceRow>(`SELECT * FROM piece WHERE id = ?`, input.pieceId);
+    if (dup) return dup.member_id === memberId ? { ok: true, startMs: dup.start_ms } : fail('forbidden');
     const check = () => {
-      const day = this.one<DayRow>(`SELECT * FROM study_day WHERE member_id = ? AND day_key = ?`, a.member.id, input.dayKey);
+      const day = this.one<DayRow>(`SELECT * FROM study_day WHERE member_id = ? AND day_key = ?`, memberId, input.dayKey);
       if (!day) return fail('bad_request');
       const after = day.recorded_ms + input.durationMs;
       if (after > DAY_MAX_RECORDED_MS || after > this.now() - day.started_at + RECORDED_SLACK_MS) return fail('limit');
@@ -589,7 +617,7 @@ export class Room extends DurableObject<Env> {
     const pre = check();
     if ('ok' in pre) return pre;
 
-    const key = `rooms/${r.room_id}/${a.member.id}/${input.dayKey}/${input.pieceId}.mp4`;
+    const key = `rooms/${r.room_id}/${memberId}/${input.dayKey}/${input.pieceId}.mp4`;
     if (!(await this.budget().reserveUpload(r.room_id, input.body.byteLength))) return fail('budget');
     try {
       await this.env.VIDEOS.put(key, input.body, {
@@ -612,20 +640,20 @@ export class Room extends DurableObject<Env> {
     }
     const startMs = day.recorded_ms;
     const recorded = startMs + input.durationMs;
-    this.sql.exec(`INSERT INTO piece (id, member_id, day_key, start_ms, duration_ms, r2_key, codec, bytes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      input.pieceId, a.member.id, input.dayKey, startMs, input.durationMs, key, input.codec, input.body.byteLength);
+    this.sql.exec(`INSERT INTO piece (id, member_id, day_key, start_ms, duration_ms, r2_key, codec, bytes, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      input.pieceId, memberId, input.dayKey, startMs, input.durationMs, key, input.codec, input.body.byteLength, input.source);
     let rank = day.rank;
     if (rank === null && recorded >= MIN_DAY_MS) {
       rank = nextRank(this.all<{ rank: number | null }>(`SELECT rank FROM study_day WHERE day_key = ?`, input.dayKey).map((x) => x.rank));
     }
-    this.sql.exec(`UPDATE study_day SET recorded_ms = ?, rank = ? WHERE member_id = ? AND day_key = ?`, recorded, rank, a.member.id, input.dayKey);
+    this.sql.exec(`UPDATE study_day SET recorded_ms = ?, rank = ? WHERE member_id = ? AND day_key = ?`, recorded, rank, memberId, input.dayKey);
     this.touch();
     // Every minute of everyone's studying ends here, so tell the others only when it changes what they
     // see: a new rank, or a recording long enough to be listed. Its owner needs the new length each time.
     if (rank !== day.rank || (startMs < MIN_DAY_MS && recorded >= MIN_DAY_MS)) this.broadcast();
     else {
       this.meterLive();
-      for (const ws of this.ctx.getWebSockets(a.member.id)) this.sendState(ws);
+      for (const ws of this.ctx.getWebSockets(memberId)) this.sendState(ws);
     }
     return { ok: true as const, startMs };
   }
@@ -636,6 +664,7 @@ export class Room extends DurableObject<Env> {
    * day simply makes it longer.
    */
   private isFinished(memberId: string, day: string, now: number) {
+    if (this.sharing.stillGoing(memberId, day, now)) return false;
     const p = this.presence(memberId);
     if (p.session_day !== day) return true;
     if (p.active_since !== null || p.on_break) return false;
@@ -761,6 +790,8 @@ export class Room extends DurableObject<Env> {
     const a = await this.auth(token);
     if (!a) return fail('unauthorized');
     if (a.member.id !== memberId) return fail('forbidden');
+    // Copies first: if another room can't be reached, nothing is deleted here and you can try again.
+    await this.sharing.takeBack(memberId, day);
     await this.deleteDay(memberId, day, false);
     this.broadcast();
     return { ok: true as const };
@@ -771,6 +802,7 @@ export class Room extends DurableObject<Env> {
     for (let i = 0; i < keys.length; i += 1000) await this.env.VIDEOS.delete(keys.slice(i, i + 1000));
     this.sql.exec(`DELETE FROM piece WHERE member_id = ? AND day_key = ?`, memberId, day);
     this.sql.exec(`DELETE FROM line WHERE member_id = ? AND day_key = ?`, memberId, day);
+    this.sharing.dayGone(memberId, day);
     if (dropRow) {
       this.sql.exec(`DELETE FROM study_day WHERE member_id = ? AND day_key = ?`, memberId, day);
       this.sql.exec(`DELETE FROM view WHERE member_id = ? AND day_key = ?`, memberId, day);
@@ -823,6 +855,7 @@ export class Room extends DurableObject<Env> {
     if (!text) return { ok: true as const, line: null };
     const row = this.one<{ id: number }>(`INSERT INTO line (member_id, day_key, at_ms, text) VALUES (?, ?, ?, ?) RETURNING id`,
       a.member.id, input.dayKey, Math.round(input.atMs), text.slice(0, 500));
+    this.sharing.lineStored(a.member.id, row!.id, input.dayKey);
     return { ok: true as const, line: { id: row!.id, atMs: Math.round(input.atMs), text } };
   }
 
@@ -846,11 +879,57 @@ export class Room extends DurableObject<Env> {
   async deleteLine(token: string | null, lineId: number) {
     const a = await this.auth(token);
     if (!a) return fail('unauthorized');
-    const line = this.one<{ member_id: string }>(`SELECT member_id FROM line WHERE id = ?`, lineId);
+    const line = this.one<{ member_id: string; day_key: string }>(`SELECT member_id, day_key FROM line WHERE id = ?`, lineId);
     if (!line || line.member_id !== a.member.id) return fail('forbidden');
+    await this.sharing.takeBackLine(a.member.id, lineId, line.day_key);
     this.sql.exec(`DELETE FROM line WHERE id = ?`, lineId);
     return { ok: true as const };
   }
+
+  // ---------- sharing with your other rooms (see sharing.ts) ----------
+
+  async shareTicket(token: string | null) {
+    const a = await this.auth(token);
+    if (!a) return fail('unauthorized');
+    return { ok: true as const, ticket: await this.sharing.ticket(a.member.id) };
+  }
+
+  async shares(token: string | null, day: string) {
+    const a = await this.auth(token);
+    if (!a) return fail('unauthorized');
+    return { ok: true as const, shares: this.sharing.list(a.member.id, day) };
+  }
+
+  async setShare(token: string | null, target: string, on: boolean, subtitles: boolean, ticket?: string) {
+    const a = await this.auth(token);
+    if (!a) return fail('unauthorized');
+    const p = this.presence(a.member.id);
+    return this.sharing.set(a.member.id, target, on, subtitles, p.session_day ? { day: p.session_day, going: !!(p.camera || p.on_break) } : null, ticket);
+  }
+
+  async sendDay(token: string | null, target: string, day: string) {
+    const a = await this.auth(token);
+    if (!a) return fail('unauthorized');
+    return this.sharing.sendDay(a.member.id, target, day);
+  }
+
+  async takeBack(token: string | null, target: string, day: string) {
+    const a = await this.auth(token);
+    if (!a) return fail('unauthorized');
+    await this.sharing.takeBack(a.member.id, day, target);
+    return { ok: true as const };
+  }
+
+  // Called by other rooms only; no web address leads here.
+  async claimShare(key: string, sourceRoom: string) { return this.room() ? this.sharing.claim(key, sourceRoom) : fail('not_found'); }
+  async putShared(key: string, p: SharedPiece) { return this.sharing.put(key, p); }
+  async putSharedLine(key: string, l: SharedLine) { await this.sharing.putLine(key, l); }
+  async sharedStatus(key: string, startedAt: number, going: boolean) { await this.sharing.status(key, startedAt, going); }
+  async deleteShared(key: string, sourceDay: string) { await this.sharing.deleteCopies(key, sourceDay); }
+  async deleteSharedLine(key: string, sourceDay: string, lineId: number) { await this.sharing.deleteLine(key, sourceDay, lineId); }
+
+  /** For tests: wait for copies to arrive. */
+  async sharingSettled() { await this.sharing.settled(); }
 
   // ---------- creator controls ----------
 
@@ -867,6 +946,7 @@ export class Room extends DurableObject<Env> {
     if (!target) return fail('not_found');
     if (target.id === a.member.id) return fail('forbidden');
     this.sql.exec(`DELETE FROM device WHERE member_id = ?`, target.id);
+    this.sharing.memberGone(target.id);
     if (action === 'reset-pin') this.sql.exec(`UPDATE member SET pin_hash = NULL WHERE id = ?`, target.id);
     if (action === 'remove') this.sql.exec(`UPDATE member SET removed_at = ? WHERE id = ?`, this.now(), target.id);
     for (const ws of this.ctx.getWebSockets(target.id)) {
@@ -895,13 +975,33 @@ export class Room extends DurableObject<Env> {
 
   // ---------- daily cleanup ----------
 
+  /** There is one alarm: normally the daily cleanup, sometimes an earlier one to go on sharing. */
+  private async setDailyAlarm(ms: number) {
+    this.setKv('daily_at', String(ms));
+    await this.ctx.storage.setAlarm(ms);
+  }
+
+  private async wakeAt(ms: number) {
+    const at = await this.ctx.storage.getAlarm();
+    if (this.room() && (at === null || at > ms)) await this.ctx.storage.setAlarm(ms);
+  }
+
   async alarm() {
+    await this.dailyAlarm();
+    if (!this.room() || !this.sharing.waiting()) return;
+    this.sharing.push(); // sets an earlier alarm again if there is more to do
+    await this.sharing.settled();
+  }
+
+  private async dailyAlarm() {
     const r = this.room();
     if (!r) return;
     const now = this.now();
+    const daily = Number(this.one<{ v: string }>(`SELECT v FROM kv WHERE k = 'daily_at'`)?.v ?? 0);
+    if (now < daily) { await this.ctx.storage.setAlarm(daily); return; }
     if (isRoomIdle(r.last_used_at, now)) { await this.deleteEverything('deleted'); return; }
     await this.cleanup();
-    await this.ctx.storage.setAlarm(nextDayStart(now, r.timezone));
+    await this.setDailyAlarm(nextDayStart(now, r.timezone));
   }
 
   /** Delete expired recordings (R2 first, then rows) and discard days under a minute. */

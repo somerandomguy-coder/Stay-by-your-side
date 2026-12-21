@@ -1,6 +1,8 @@
-%% Daily cleanup: one alarm per room at 4am room time (Room.alarm / cleanup)
+%% One alarm per room: the daily cleanup at 4am room time, or earlier to go on sharing (Room.alarm / cleanup)
 flowchart TD
-    alarm([Alarm fires at 4am room time]) --> idle{Unused for 30 days?}
+    alarm([Alarm fires]) --> due{4am cleanup due?}
+    due -- "no, woken early to share" --> again
+    due -- yes --> idle{Unused for 30 days?}
     idle -- yes --> wipe[Delete every R2 object under rooms/room-id, then all storage] --> gone([Room gone, no new alarm])
     idle -- no --> days[List study days]
     days --> pick{For each day}
@@ -10,4 +12,6 @@ flowchart TD
     pick -- keep --> next
     del{Owner still in a session on that day?} -- yes --> next
     del -- no --> r2[Delete pieces from R2] --> rows[(Delete piece, line, view, study_day rows)] --> next
-    next[Drop views older than 7 days and expired PIN locks, report stored bytes to Budget] --> again([Set alarm for the next 4am])
+    next[Drop views older than 7 days and expired PIN locks, report stored bytes to Budget] --> again[Set alarm for the next 4am] --> waiting{Copies for other rooms waiting?}
+    waiting -- no --> done([Done])
+    waiting -- yes --> push[Send up to 200, set an earlier alarm if some remain] --> done

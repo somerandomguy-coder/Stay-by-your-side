@@ -16,7 +16,7 @@ it('six friends studying 10 hours with a week of recordings fit in the free plan
     for (const id of ids) for (let d = 14; d < 20; d++) {
       const day = `2036-12-${d}`;
       sql.exec(`INSERT INTO study_day (member_id, day_key, started_at, active_ms, recorded_ms, rank) VALUES (?, ?, 0, 36000000, 36000000, 1)`, id, day);
-      for (let i = 0; i < 600; i++) sql.exec(`INSERT INTO piece VALUES (?, ?, ?, ?, 60000, 'k', 'avc', 1000)`, `${id}-${d}-${i}`, id, day, i * MIN);
+      for (let i = 0; i < 600; i++) sql.exec(`INSERT INTO piece (id, member_id, day_key, start_ms, duration_ms, r2_key, codec, bytes) VALUES (?, ?, ?, ?, 60000, 'k', 'avc', 1000)`, `${id}-${d}-${i}`, id, day, i * MIN);
       for (const v of ids) if (v !== id) sql.exec(`INSERT INTO view (viewer_id, viewer_day, member_id, day_key, base_active_ms) VALUES (?, ?, ?, ?, 0)`, v, day, id, `2036-12-${d - 1}`);
     }
     r.sql = {

@@ -1,0 +1,37 @@
+%% Study once, appear in several rooms: how a recording is copied to another room you belong to
+sequenceDiagram
+    autonumber
+    actor L as Linh
+    participant W as Browser
+    participant A as Room A (studies here)
+    participant B as Room B (also a member)
+    participant S as R2
+
+    L->>W: Turn on "Also share" for room B
+    W->>B: POST /share-ticket (signed in to B)
+    B-->>W: One-time ticket, valid 2 minutes
+    W->>A: PUT /shares/B/settings {on, subtitles, ticket}
+    A->>B: claimShare(ticket)
+    B-->>A: ok, the ticket is now A's key to write as Linh
+    loop each recorded minute, or the earlier part if Linh asks
+        A->>S: read the piece
+        A->>B: putShared(key, piece, when the day started)
+        alt Linh is also recording in B right now
+            B-->>A: not needed
+        else accepted
+            B->>S: store B's own copy
+            B->>B: add to Linh's day in B's timezone, same limits as an upload
+        else site storage is full
+            B-->>A: refused, A keeps it waiting and retries in 30 minutes
+        else Linh was removed, or B is gone
+            B-->>A: unauthorized, A stops sharing there
+        end
+    end
+    opt Subtitles allowed and their piece is copied
+        A->>B: putSharedLine(key, piece, offset, text)
+    end
+    A->>B: sharedStatus when Linh starts or stops, so B knows when it's finished
+    opt Linh deletes the recording in A, or takes it back
+        A->>B: deleteShared(key, day)
+        B->>S: delete the copies, close the gaps
+    end

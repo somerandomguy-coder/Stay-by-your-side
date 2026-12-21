@@ -1,4 +1,4 @@
-%% SQLite schema inside each Room Durable Object (worker/room.ts SCHEMA)
+%% SQLite schema inside each Room Durable Object (SCHEMA in worker/room.ts, SHARING_SCHEMA in worker/sharing.ts)
 erDiagram
     ROOM ||--o{ MEMBER : has
     MEMBER ||--o{ DEVICE : "signs in on"
@@ -9,6 +9,10 @@ erDiagram
     MEMBER ||--o{ VIEW : "watches with"
     STUDY_DAY ||--o{ VIEW : "is watched in"
     MEMBER ||--o| ATTEMPT : "PIN tries"
+    MEMBER ||--o{ SHARE_OUT : "shares to other rooms"
+    MEMBER ||--o{ SHARE_IN : "receives from other rooms"
+    PIECE ||--o{ SHARE_PIECE : "copied by"
+    LINE ||--o{ SHARE_LINE : "copied by"
 
     ROOM {
         int key PK "always 1"
@@ -61,6 +65,7 @@ erDiagram
         int duration_ms "max 62s"
         string r2_key
         string codec
+        string source "origin room/day of a copy, else null"
     }
     LINE {
         int id PK
@@ -68,6 +73,7 @@ erDiagram
         string day_key FK
         int at_ms
         string text
+        string source "origin of a copy, else null"
     }
     VIEW {
         string viewer_id PK, FK
@@ -83,4 +89,32 @@ erDiagram
         string key PK "pin:memberId"
         int count
         int locked_until
+    }
+    SHARE_OUT {
+        string member_id PK, FK
+        string target_room PK
+        string target_name
+        string key "lets this room write there"
+        int is_on
+        int subtitles
+    }
+    SHARE_PIECE {
+        string target_room PK
+        string piece_id PK, FK
+        int fresh "0 when sent as an earlier part"
+        int sent "0 waiting, 1 copied, 2 not needed"
+    }
+    SHARE_LINE {
+        string target_room PK
+        int line_id PK, FK
+        int sent
+    }
+    SHARE_IN {
+        string key_hash PK
+        string member_id FK
+        string source_room "null until the ticket is used"
+        int expires_at "2 minutes, then null once used"
+        string day_key
+        int going "still studying in the other room"
+        int changed_at
     }
