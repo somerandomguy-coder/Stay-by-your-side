@@ -367,7 +367,7 @@ Until then the app stays at a steady 1 frame per second. Questions for the resea
 
 **Done when:** the same 30 minutes, recorded steady and motion-aware, can be watched side by side, and one is chosen.
 
-### UI experiments *(looks 1 and 2 built, ready to try)*
+### UI experiments *(all five built, ready to try)*
 
 Five switchable looks for the room, to find out which feels most natural: [ui-experiments.md](ui-experiments.md).
 

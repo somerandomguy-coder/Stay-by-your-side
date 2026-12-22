@@ -23,9 +23,9 @@
 :root[data-theme='sketch'] body { background: radial-gradient(#d9d7cf 1px, transparent 1.5px) 0 0 / 22px 22px; }
 :root[data-theme='sketch'] :is(button, select, input, .card, .panel, .menu, .badge, .company) { border-width: 2px; border-style: solid; }
 :root[data-theme='sketch'] .tile { border: 2.5px solid var(--fg); }
-:root[data-theme='sketch'] .tile:nth-child(3n + 1) { box-shadow: 4px 4px 0 #b2f2bb; }
-:root[data-theme='sketch'] .tile:nth-child(3n + 2) { box-shadow: 4px 4px 0 #ffd8a8; }
-:root[data-theme='sketch'] .tile:nth-child(3n) { box-shadow: 4px 4px 0 #a5d8ff; }
+:root[data-theme='sketch'] .seat:nth-child(3n + 1) .tile { box-shadow: 4px 4px 0 #b2f2bb; }
+:root[data-theme='sketch'] .seat:nth-child(3n + 2) .tile { box-shadow: 4px 4px 0 #ffd8a8; }
+:root[data-theme='sketch'] .seat:nth-child(3n) .tile { box-shadow: 4px 4px 0 #a5d8ff; }
 
 :root[data-theme='cyberpunk'] {
   color-scheme: dark;

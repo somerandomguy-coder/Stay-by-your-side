@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BREAK_EMOJI, BREAK_STATUSES, type BreakStatus, type Language } from '../../shared/limits';
 import { LANGUAGE_NAMES, type translator } from '../i18n';
 import { savedTheme, setTheme, THEMES, type Theme } from '../theme';
-import { useIdle, type Look } from './layout';
+import { LOOKS, useIdle, type Look } from './layout';
+import { hasSideWindow } from './sideWindow';
 
 export type Panel = 'none' | 'add' | 'mine' | 'settings';
 type T = ReturnType<typeof translator>['t'];
@@ -100,7 +101,7 @@ export function FullBar(p: FullBarProps) {
   );
 }
 
-/** The room's address without ?looks, which is only for you. */
+/** The room's address, without anything added to it. */
 export const roomLink = () => location.origin + location.pathname;
 
 export function ThemeSelect({ t }: { t: T }) {
@@ -117,6 +118,35 @@ export function LanguageSelect({ lang, onChange, t }: { lang: Language; onChange
     <select value={lang} onChange={(e) => onChange(e.target.value as Language)} aria-label={t('language')}>
       {Object.entries(LANGUAGE_NAMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
     </select>
+  );
+}
+
+/** Every layout, one click away. The little drawings show what each one does. */
+export function LookPicker({ look, onChange, onSide, t }: { look: Look; onChange: (l: Look) => void; onSide: () => void; t: T }) {
+  return (
+    <div className="looks" role="group" aria-label={t('look')}>
+      {(Object.keys(LOOKS) as Look[]).map((k) => (
+        <button key={k} aria-pressed={k === look} title={t(LOOKS[k])} onClick={() => onChange(k)}><Icon name={k} /><span>{t(LOOKS[k])}</span></button>
+      ))}
+      {hasSideWindow() && <button title={t('lookSide')} onClick={onSide}><Icon name="side" /><span>{t('lookSide')}</span></button>}
+    </div>
+  );
+}
+
+/** The few buttons that fit in the side window. */
+export function SideBar(p: BarProps & { timer: ReactNode; back: () => void }) {
+  const { t } = p;
+  return (
+    <footer className="side-bar">
+      {p.timer}
+      <div className="bar-main">
+        {!p.studying && <button className="primary start" onClick={p.start}>{t('startStudying')}</button>}
+        <Round icon={p.micOn ? 'mic' : 'micOff'} label={p.micOn ? t('micOff') : t('micOn')} on={p.micOn} onClick={p.toggleMic} />
+        {p.studying && p.hasCamera && <Round icon={p.onBreak ? 'play' : 'cup'} label={p.onBreak ? t('backToStudy') : t('takeBreak')} on={p.onBreak} onClick={() => p.setOnBreak(!p.onBreak)} />}
+        {p.studying && <Round icon="stop" label={t('stopStudying')} className="stop" onClick={p.stop} />}
+        <Round icon="back" label={t('sideBack')} onClick={p.back} />
+      </div>
+    </footer>
   );
 }
 
@@ -165,6 +195,14 @@ const ICONS = {
   film: 'M4 5h16v14H4zM10 9l5 3-5 3z',
   self: 'M3 5h18v14H3zM13 12h5v4h-5z',
   gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100',
+  play: 'M8 5l11 7-11 7z',
+  back: 'M3 5h18v14H3zM15 9l-6 6M9 10v5h5',
+  today: 'M3 6h5v4H3zM10 6h5v4h-5zM17 6h4v4h-4zM3 19h18',
+  meet: 'M3 4h8v6H3zM13 4h8v6h-8zM3 12h8v6H3zM13 12h8v6h-8zM8 21h8',
+  quiet: 'M9 4h6M3 9h5v5H3zM10 9h5v5h-5zM17 9h4v5h-4zM10 19h4',
+  move: 'M3 4h11v8H3zM12 14h9v6h-9zM5 15v4M3 17h4',
+  table: 'M4 13a8 4 0 1 0 16 0 8 4 0 1 0-16 0zM4 4h4v3H4zM10 3h4v3h-4zM16 4h4v3h-4zM10 19h4v3h-4z',
+  side: 'M3 4h18v16H3zM15 4v16M17 8h2M17 12h2M17 16h2',
   link: 'M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.700-5.700L12 7M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.700 5.700L12 17',
 };
 type IconName = keyof typeof ICONS;

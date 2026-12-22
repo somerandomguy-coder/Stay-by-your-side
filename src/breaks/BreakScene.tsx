@@ -1,7 +1,8 @@
 // What live friends see while someone is on a break. Scenes are picked from a registry,
 // so music and effects can be added later without touching room logic.
-import { useEffect, useState, type ComponentType } from 'react';
+import { useRef, type ComponentType } from 'react';
 import { BREAK_EMOJI, type BreakStatus } from '../../shared/limits';
+import { useEverySecond } from '../room/sideWindow';
 
 export interface BreakSceneProps { name: string; status: BreakStatus | null; startedAt: number; label: string; serverOffset: number }
 
@@ -11,16 +12,12 @@ function elapsed(startedAt: number, offset: number) {
   return `${m}:${String(s % 60).padStart(2, '0')}`;
 }
 
-function useTicker() {
-  const [, set] = useState(0);
-  useEffect(() => { const t = setInterval(() => set((n) => n + 1), 1000); return () => clearInterval(t); }, []);
-}
-
 /** The plain card: name, a timer and the status. */
 export function SimpleCard({ name, status, startedAt, label, serverOffset }: BreakSceneProps) {
-  useTicker();
+  const card = useRef<HTMLDivElement>(null);
+  useEverySecond(card);
   return (
-    <div className="break-card">
+    <div className="break-card" ref={card}>
       <div className="break-emoji">{status ? BREAK_EMOJI[status] : '⏸'}</div>
       <div className="break-name">{name}</div>
       <div className="break-label">{label}</div>

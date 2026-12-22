@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tileWidth } from '../../src/room/layout';
+import { gridRects, inOrder, tableRects, tall, tileWidth, zoomRects, type Rect } from '../../src/room/layout';
 
 describe('tileWidth', () => {
   it('fills the space with one tile, limited by the shorter side', () => {
@@ -17,5 +17,22 @@ describe('tileWidth', () => {
   it('respects a maximum, and never goes below zero', () => {
     expect(tileWidth(2, 1600, 900, 12, 400)).toBe(400);
     expect(tileWidth(3, 0, 0, 12)).toBe(0);
+  });
+});
+
+describe('where people go', () => {
+  const sizes = [[1400, 650], [930, 780], [360, 560], [900, 300]];
+  const fits = (all: Rect[], w: number, h: number) => all.every((a, i) =>
+    a.x >= -0.5 && a.y >= -0.5 && a.x + a.w <= w + 0.5 && a.y + tall(a.w) <= h + 0.5 &&
+    all.every((b, j) => j <= i || a.x + a.w <= b.x + 0.5 || b.x + b.w <= a.x + 0.5 || a.y + tall(a.w) <= b.y + 0.5 || b.y + tall(b.w) <= a.y + 0.5));
+  it('nobody overlaps or falls off, in any look, for up to 10 people', () => {
+    for (const [w, h] of sizes) for (let n = 1; n <= 10; n++) {
+      expect(fits(gridRects(n, w, h), w, h), `grid ${n} ${w}x${h}`).toBe(true);
+      expect(fits(zoomRects(n, n - 1, w, h), w, h), `zoom ${n} ${w}x${h}`).toBe(true);
+      expect(fits(tableRects(n, w, h), w, h), `table ${n} ${w}x${h}`).toBe(true);
+    }
+  });
+  it('keeps your order, with newcomers last', () => {
+    expect(inOrder(['a', 'b', 'c', 'd'], ['c', 'x', 'a'])).toEqual(['c', 'a', 'b', 'd']);
   });
 });

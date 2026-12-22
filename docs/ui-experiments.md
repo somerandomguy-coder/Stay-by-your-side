@@ -1,8 +1,8 @@
 # UI experiments
 
-Written 2026-12-22. Status: the groundwork, looks 1 and 2, and five themes are built. Looks 3 to 5 wait for what you say about the first two.
+Written 2026-12-22. Status: all five looks and five themes are built. Next: study with each, then choose.
 
-**To try them:** add `?looks` to the end of your room's link once. A menu at the top right then switches looks, and the browser remembers it.
+**To try them:** open a room and use the layout buttons at the top. Everyone sees them while this is an experiment.
 
 Five looks for the room, all switchable in the same room, so they can be compared while really studying. Nothing changes about recording, unlocking or who sees whom.
 
@@ -56,7 +56,7 @@ The main difference from Meet: a meeting is something you look at, but a study r
 *Bet: you want to choose who sits closest.*
 
 - Click a friend to enlarge them, and the others line up at the side. Click again or press Esc to go back.
-- Drag a tile to swap places. Tiles glide rather than jump.
+- Drag a tile anywhere, and pull its corner to resize it. In Like Meet, Quiet desk and Study table, dragging someone onto another person swaps their places instead.
 - Your order is remembered on this device. "Tidy up" resets it. Friends don't see that you moved or enlarged them.
 - Everything also works with the keyboard.
 
@@ -78,11 +78,11 @@ The main difference from Meet: a meeting is something you look at, but a study r
 
 ## Themes
 
-Colours are separate from looks, so any theme works with any look. Everyone can pick one, and it's remembered per device: Paper (the default, follows the light or dark setting of the computer), Rosé Pine, Rosé Pine Dawn, Doodle (hand-drawn, like Excalidraw) and Cyberpunk. In "Today" the menu is at the top right. In the other looks it's under More.
+Colours are separate from looks, so any theme works with any look. Everyone can pick one, and it's remembered per device: Paper (the default, follows the light or dark setting of the computer), Rosé Pine, Rosé Pine Dawn, Doodle (hand-drawn, like Excalidraw) and Cyberpunk. In "Original" the menu is at the top right. In the other looks it's under More.
 
 ## How to compare them
 
-- A small "Look" menu (Today, 1 and 2 so far) switches instantly. It's hidden from friends: only a browser that opened the room with `?looks` sees it.
+- The buttons at the top switch instantly. They were first hidden behind `?looks`, and the first tester never found them.
 - Study at least 30 minutes with each, and at least one session with a friend live. First impressions favour what's new.
 - After each one, answer three things:
   1. What annoyed you, or did you have to search for?
@@ -94,13 +94,13 @@ Colours are separate from looks, so any theme works with any look. Everyone can 
 
 | Step | What | Done when |
 |---|---|---|
-| 0. Groundwork (built) | Separate the room's logic from its look. Add icon buttons, a "more" menu, a side panel and the Look menu. Fix the repeated messages and the unclear mic button in every look. | Today's look still passes every test |
+| 0. Groundwork (built) | Separate the room's logic from its look. Add icon buttons, a "more" menu, a side panel and the layout buttons. Fix the repeated messages and the unclear mic button in every look. | Today's look still passes every test |
 | A (built) | Looks 1 and 2 | You've studied with both |
-| B | Look 3 | Enlarging or moving a friend never restarts their video |
-| C | Looks 4 and 5 | You've studied with both |
+| B (built) | Look 3 | Enlarging or moving a friend never restarts their video |
+| C (built) | Looks 4 and 5 | You've studied with both |
 | D | Choose, combine, delete the losers | One look left, and its browser tests pass |
 
-Testing after A matters: what you say about 1 and 2 changes the buttons used in 3, 4 and 5.
+The plan was to test after A, but all five were built first so they can be compared properly.
 
 ## Things to be careful about
 

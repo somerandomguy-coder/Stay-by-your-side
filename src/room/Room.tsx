@@ -14,10 +14,12 @@ import type { UploadState } from '../recorder/queue';
 import { SpeechDetector } from '../speech/speech';
 import { makeTimelapse } from '../timelapse';
 import { drawThumbnail } from '../thumbnail';
-import { FullBar, LanguageSelect, roomLink, ThemeSelect, TodayBar, type BarProps, type Panel } from './Bars';
+import { FullBar, LanguageSelect, LookPicker, roomLink, SideBar, ThemeSelect, TodayBar, type BarProps, type Panel } from './Bars';
 import { CompanyList, CompanyNote } from './Company';
-import { canSwitchLooks, LOOKS, savedLook, saveLook, useTileWidth, type Look } from './layout';
+import { savedLook, saveLook, type Look } from './layout';
 import { ShareRooms } from './ShareRooms';
+import { useSideWindow } from './sideWindow';
+import { ME, Stage, type Person } from './Stage';
 import { StudyTimer } from './StudyTimer';
 import { useRoomSocket } from './useRoomSocket';
 import { useWakeLock } from './useWakeLock';
@@ -44,9 +46,11 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
   const [blurredCamera, setBlurredCamera] = useState<MediaStream | null>(null);
   const [tracks, setTracks] = useState<{ video?: import('../../shared/protocol').TrackRef; audio?: import('../../shared/protocol').TrackRef }>({});
   const [panel, setPanel] = useState<Panel>('none');
-  const [look, setLook] = useState<Look>(savedLook);
+  const [chosen, setLook] = useState<Look>(savedLook);
+  const side = useSideWindow(t('sideAway'), t('sideBack'));
+  const look = side.out ? 'side' : chosen;
+  const [tidied, setTidied] = useState(0);
   const [selfInGrid, setSelfInGrid] = useState(localStorage.getItem('sbys-self-in-grid') === '1');
-  const [stage, setStage] = useState<HTMLElement | null>(null);
 
   const stateRef = useRef<RoomState | null>(null);
   stateRef.current = state;
@@ -194,11 +198,10 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
     watchedLive.current.set(m.id, w);
   }
 
-  const full = look !== 'today';
+  const full = look !== 'today' && look !== 'side';
   const friends = state?.tiles.length ?? 0;
   // Your own picture steps aside once you study, so you look at your friends rather than at yourself.
   const selfFloats = studying && (look === 'quiet' || (look === 'meet' && friends > 0 && !selfInGrid));
-  useTileWidth(stage, Math.max(friends, 1) + (selfFloats ? 0 : 1), look === 'quiet' ? 400 : Infinity, full);
 
   const memberOf = (id: string): MemberState | undefined => state?.members.find((m) => m.id === id);
   const serverOffset = state ? state.now - receivedAt.current : 0;
@@ -232,22 +235,59 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
     togglePanel: (p) => setPanel(panel === p ? 'none' : p),
   };
 
+  const people: Person[] = [{ id: ME, name: t('you'), loose: selfFloats, node: <SelfTile stream={shownCamera} hint={studying ? '' : t('cameraHint')} name={t('you')} onBreak={onBreak} status={breakStatus} t={t}
+    timer={look === 'today' ? timer : null} floats={!selfFloats ? undefined : look === 'meet' ? 'movable' : 'fixed'} /> }];
+  for (const tile of state.tiles) {
+    const m = memberOf(tile.memberId);
+    if (!m) continue;
+    const id = tile.kind === 'reel' && tile.dayKey !== state.today ? `${m.id}/${tile.dayKey}` : m.id; // someone keeps their place when they come and go
+    const add = (node: React.ReactNode) => people.push({ id, name: m.name, node });
+    if (tile.kind === 'live') {
+      add(<LiveTile key={'l' + m.id} live={live} name={m.name} video={m.tracks.video} audio={m.tracks.audio} mic={m.mic}
+        liveText={t('live')} note={state.liveEnabled ? undefined : t('liveOff')} />);
+      continue;
+    }
+    if (tile.kind === 'break') {
+      add(<div className="tile away" key={'b' + m.id}>
+        <BreakScene name={m.name} status={m.status} startedAt={m.breakStartedAt ?? state.now} label={t('onBreak')} serverOffset={serverOffset} />
+      </div>);
+      continue;
+    }
+    const key = `${m.id}/${tile.dayKey}`;
+    const p = progress.current.get(key);
+    // A friend we watched live for most of their session just left: say so, rather than replaying it.
+    // If we were partway through their recording before they arrived, it continues from there.
+    const sawMost = (watchedLive.current.get(m.id)?.ms ?? 0) > m.todayRecordedMs / 2;
+    if (tile.dayKey === state.today && sawMost && !replay.includes(m.id) && !(p && p.pos > 0 && !p.ended)) {
+      add(<div className="tile" key={'left' + m.id}><div className="ending">
+        {t('leftAfter', { name: m.name, time: duration(m.todayRecordedMs) })}
+        <button onClick={() => setReplay([...replay, m.id])}>{t('watchAnyway')}</button>
+      </div></div>);
+      continue;
+    }
+    add(
+      <ReelTile key={'r' + key} roomId={room.id} memberId={m.id} dayKey={tile.dayKey} name={m.name} label={labelFor(tile.dayKey)}
+        isAdvancing={advancing} waitingText={t('waiting')} removeText={t('remove')}
+        endNote={t('theyWillKnow', { name: m.name })}
+        endText={(name, total) => t('finishedAfter', { name, time: duration(total) })}
+        onRemove={() => void api.setView(room.id, m.id, tile.dayKey, 'remove')}
+        onProgress={(v) => progress.current.set(key, { pos: v.positionMs, ended: v.ended })} />
+    );
+  }
+  if (state.tiles.length === 0) people.push({ id: 'nobody', name: t('noOneYet'), node: <div className="tile empty"><div className="tile-center muted">{t('noOneYet')}{full && <ShareLink t={t} />}</div></div> });
+
   return (
-    <div className={full ? `room full look-${look}` : 'room'}>
+    <div className={full ? `room full look-${look}` : look === 'side' ? 'room popped' : 'room'}>
       <header className="room-header">
-        {look !== 'meet' && <h1>{state.room.name}</h1>}
+        {(look === 'today' || look === 'quiet') && <h1>{state.room.name}</h1>}
         <div className="badges">
           {recordingNow && <span className="badge rec">● {t('recording')}</span>}
           {mine.rank && hasCamera && <span className="badge rank">{t('rank', { n: ordinal(mine.rank) })}</span>}
           {micOn && recordingNow && <span className="badge notice">🎤 {t('subtitlesSaved')}</span>}
           {upload.pending > 0 && <span className="badge muted">{upload.full ? t('storageFull') : upload.offline ? t('offline') : t('uploading', { n: upload.pending })}</span>}
         </div>
-        {canSwitchLooks() && (
-          <select value={look} aria-label={t('look')} onChange={(e) => { const next = e.target.value as Look; saveLook(next); setLook(next); }}>
-            {Object.entries(LOOKS).map(([k, name]) => <option key={k} value={k}>{t(name)}</option>)}
-          </select>
-        )}
-        {!full && <><ThemeSelect t={t} /><LanguageSelect lang={lang} onChange={changeLang} t={t} /></>}
+        {look !== 'side' && <LookPicker look={look} t={t} onChange={(next) => { saveLook(next); setLook(next); }} onSide={() => { setPanel('none'); side.open(); }} />}
+        {look === 'today' && <><ThemeSelect t={t} /><LanguageSelect lang={lang} onChange={changeLang} t={t} /></>}
       </header>
 
       <div className="notes">
@@ -255,49 +295,14 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
         {frameMethod() === 'bitmaps' && studying && <div className="warning">{t('firefoxWarning')}</div>}
         {noCamera && <div className="warning">{t('noCamera')}</div>}
         {look === 'quiet' && <div className="quiet-timer">{timer}</div>}
+        {look === 'move' && <div className="hint muted">{t('moveFree')} <button onClick={() => setTidied(tidied + 1)}>{t('tidyUp')}</button></div>}
       </div>
 
-      <main ref={setStage} className={full ? 'stage' : 'grid'}>
-        <SelfTile stream={shownCamera} hint={studying ? '' : t('cameraHint')} name={t('you')} onBreak={onBreak} status={breakStatus} t={t}
-          timer={full ? null : timer} floats={!selfFloats ? undefined : look === 'meet' ? 'movable' : 'fixed'} />
-        {state.tiles.map((tile) => {
-          const m = memberOf(tile.memberId);
-          if (!m) return null;
-          if (tile.kind === 'live') {
-            return <LiveTile key={'l' + m.id} live={live} name={m.name} video={m.tracks.video} audio={m.tracks.audio} mic={m.mic}
-              liveText={t('live')} note={state.liveEnabled ? undefined : t('liveOff')} />;
-          }
-          if (tile.kind === 'break') {
-            return <div className="tile" key={'b' + m.id}>
-              <BreakScene name={m.name} status={m.status} startedAt={m.breakStartedAt ?? state.now} label={t('onBreak')} serverOffset={serverOffset} />
-            </div>;
-          }
-          const key = `${m.id}/${tile.dayKey}`;
-          const p = progress.current.get(key);
-          // A friend we watched live for most of their session just left: say so, rather than replaying it.
-          // If we were partway through their recording before they arrived, it continues from there.
-          const sawMost = (watchedLive.current.get(m.id)?.ms ?? 0) > m.todayRecordedMs / 2;
-          if (tile.dayKey === state.today && sawMost && !replay.includes(m.id) && !(p && p.pos > 0 && !p.ended)) {
-            return <div className="tile" key={'left' + m.id}><div className="ending">
-              {t('leftAfter', { name: m.name, time: duration(m.todayRecordedMs) })}
-              <button onClick={() => setReplay([...replay, m.id])}>{t('watchAnyway')}</button>
-            </div></div>;
-          }
-          return (
-            <ReelTile key={'r' + key} roomId={room.id} memberId={m.id} dayKey={tile.dayKey} name={m.name} label={labelFor(tile.dayKey)}
-              isAdvancing={advancing} waitingText={t('waiting')} removeText={t('remove')}
-              endNote={t('theyWillKnow', { name: m.name })}
-              endText={(name, total) => t('finishedAfter', { name, time: duration(total) })}
-              onRemove={() => void api.setView(room.id, m.id, tile.dayKey, 'remove')}
-              onProgress={(v) => progress.current.set(key, { pos: v.positionMs, ended: v.ended })} />
-          );
-        })}
-        {state.tiles.length === 0 && <div className="tile empty"><div className="tile-center muted">{t('noOneYet')}{full && <ShareLink t={t} />}</div></div>}
-      </main>
+      <Stage roomId={room.id} look={look} people={people} tidied={tidied} t={t} center={look === 'table' ? timer : undefined} />
 
-      {full
+      {look === 'side' ? <SideBar {...bar} timer={timer} back={side.close} /> : full
         ? <FullBar {...bar} look={look} lang={lang} changeLang={changeLang} recording={recordingNow}
-            info={look === 'meet' && <>{timer}<h1>{state.room.name}</h1></>}
+            info={look !== 'quiet' && <>{look !== 'table' && timer}<h1>{state.room.name}</h1></>}
             self={look === 'meet' && studying && friends > 0 ? { inGrid: selfInGrid, toggle: () => { localStorage.setItem('sbys-self-in-grid', selfInGrid ? '0' : '1'); setSelfInGrid(!selfInGrid); } } : undefined} />
         : <TodayBar {...bar} />}
 
@@ -322,7 +327,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
       </MyPanel>}
       {panel === 'settings' && <SettingsPanel room={state.room} members={state.members} meId={mine.id} t={t} />}
       </aside>}
-      {!full && <ShareLink t={t} />}
+      {look === 'today' && <ShareLink t={t} />}
     </div>
   );
 }
@@ -348,7 +353,7 @@ function SelfTile({ stream, hint, name, onBreak, status, timer, floats, t }: { t
     },
     onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => {
       if (!from.current) return;
-      const me = e.currentTarget.getBoundingClientRect(), all = e.currentTarget.parentElement!.getBoundingClientRect();
+      const me = e.currentTarget.getBoundingClientRect(), all = e.currentTarget.closest('.stage')!.getBoundingClientRect();
       const low = me.top + me.height / 2 > all.top + all.height / 2, right = me.left + me.width / 2 > all.left + all.width / 2;
       letGo(e);
       moveTo((low ? 'b' : 't') + (right ? 'r' : 'l'));
