@@ -3,8 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BREAK_EMOJI, BREAK_STATUSES, type BreakStatus, type Language } from '../../shared/limits';
 import { LANGUAGE_NAMES, type translator } from '../i18n';
 import { savedTheme, setTheme, THEMES, type Theme } from '../theme';
-import { LOOKS, useIdle, type Look } from './layout';
-import { hasSideWindow } from './sideWindow';
+import { LOOKS, type Look } from './layout';
 
 export type Panel = 'none' | 'add' | 'mine' | 'settings';
 type T = ReturnType<typeof translator>['t'];
@@ -46,56 +45,42 @@ export function TodayBar(p: BarProps) {
 }
 
 interface FullBarProps extends BarProps {
-  look: Look; lang: Language; changeLang: (l: Language) => void;
-  recording: boolean;
+  lang: Language; changeLang: (l: Language) => void;
   info: ReactNode; // bottom left
   self?: { inGrid: boolean; toggle: () => void };
 }
 
 export function FullBar(p: FullBarProps) {
   const { t } = p;
-  const quiet = p.look === 'quiet';
-  const [menus, setMenus] = useState(0); // open menus: never fade under someone's mouse
-  // Fade only while the signs at the top say everything that matters: recording, and mic on.
-  const idle = useIdle(quiet && p.recording && menus === 0);
   const [copied, setCopied] = useState(false);
-  const onOpen = (open: boolean) => { setMenus((n) => n + (open ? 1 : -1)); setCopied(false); };
-
-  const recordings = (
-    <>
-      <button onClick={() => p.togglePanel('add')}><Icon name="friends" />{t('addRecording')}</button>
-      <button onClick={() => p.togglePanel('mine')}><Icon name="film" />{t('myRecording')}</button>
-    </>
-  );
   return (
-    <footer className={`bar ${idle ? 'idle' : ''}`}>
+    <footer className="bar">
       <div className="bar-info">{p.info}</div>
       <div className="bar-main">
         {!p.studying && <button className="primary start" onClick={p.start}>{t('startStudying')}</button>}
         <Round icon={p.micOn ? 'mic' : 'micOff'} label={p.micOn ? t('micOff') : t('micOn')} on={p.micOn} onClick={p.toggleMic} />
-        {!quiet && <Round icon="blur" label={p.blur ? t('blurOff') : t('blurOn')} on={p.blur} onClick={p.toggleBlur} />}
+        <Round icon="blur" label={p.blur ? t('blurOff') : t('blurOn')} on={p.blur} onClick={p.toggleBlur} />
         {p.studying && p.hasCamera && (p.onBreak
           ? <button className="primary start" onClick={() => p.setOnBreak(false)}>{t('backToStudy')}</button>
-          : <Menu icon="cup" label={t('takeBreak')} onOpen={onOpen}>
+          : <Menu icon="cup" label={t('takeBreak')}>
               {BREAK_STATUSES.map((s) => <button key={s} onClick={() => { p.setBreakStatus(s); p.setOnBreak(true); }}><span className="emoji">{BREAK_EMOJI[s]}</span>{t(s)}</button>)}
             </Menu>)}
-        <Menu icon="more" label={t('more')} onOpen={onOpen}>
-          {quiet && <button onClick={p.toggleBlur}><Icon name="blur" />{p.blur ? t('blurOff') : t('blurOn')}</button>}
-          <div className={quiet ? 'menu-group' : 'menu-group narrow-only'}>{recordings}</div>
+        <Menu icon="more" label={t('more')} onOpen={() => setCopied(false)}>
+          <div className="menu-group narrow-only">
+            <button onClick={() => p.togglePanel('add')}><Icon name="friends" />{t('addRecording')}</button>
+            <button onClick={() => p.togglePanel('mine')}><Icon name="film" />{t('myRecording')}</button>
+          </div>
           {p.self && <button onClick={p.self.toggle}><Icon name="self" />{p.self.inGrid ? t('selfFloat') : t('selfInGrid')}</button>}
           {p.isOwner && <button onClick={() => p.togglePanel('settings')}><Icon name="gear" />{t('creatorControls')}</button>}
           <button data-keep onClick={() => void navigator.clipboard.writeText(roomLink()).then(() => setCopied(true))}><Icon name="link" />{copied ? t('copied') : t('copyLink')}</button>
           <label>{t('theme')}<ThemeSelect t={t} /></label>
           <label>{t('language')}<LanguageSelect lang={p.lang} onChange={p.changeLang} t={t} /></label>
-          {quiet && p.studying && <button className="danger" onClick={p.stop}><Icon name="stop" />{t('stopStudying')}</button>}
         </Menu>
-        {!quiet && p.studying && <Round icon="stop" label={t('stopStudying')} className="stop" onClick={p.stop} />}
+        {p.studying && <Round icon="stop" label={t('stopStudying')} className="stop" onClick={p.stop} />}
       </div>
       <div className="bar-side">
-        {!quiet && <>
-          <Round icon="friends" label={t('addRecording')} onClick={() => p.togglePanel('add')} />
-          <Round icon="film" label={t('myRecording')} onClick={() => p.togglePanel('mine')} />
-        </>}
+        <Round icon="friends" label={t('addRecording')} onClick={() => p.togglePanel('add')} />
+        <Round icon="film" label={t('myRecording')} onClick={() => p.togglePanel('mine')} />
       </div>
     </footer>
   );
@@ -122,31 +107,13 @@ export function LanguageSelect({ lang, onChange, t }: { lang: Language; onChange
 }
 
 /** Every layout, one click away. The little drawings show what each one does. */
-export function LookPicker({ look, onChange, onSide, t }: { look: Look; onChange: (l: Look) => void; onSide: () => void; t: T }) {
+export function LookPicker({ look, onChange, t }: { look: Look; onChange: (l: Look) => void; t: T }) {
   return (
     <div className="looks" role="group" aria-label={t('look')}>
       {(Object.keys(LOOKS) as Look[]).map((k) => (
         <button key={k} aria-pressed={k === look} title={t(LOOKS[k])} onClick={() => onChange(k)}><Icon name={k} /><span>{t(LOOKS[k])}</span></button>
       ))}
-      {hasSideWindow() && <button title={t('lookSide')} onClick={onSide}><Icon name="side" /><span>{t('lookSide')}</span></button>}
     </div>
-  );
-}
-
-/** The few buttons that fit in the side window. */
-export function SideBar(p: BarProps & { timer: ReactNode; back: () => void }) {
-  const { t } = p;
-  return (
-    <footer className="side-bar">
-      {p.timer}
-      <div className="bar-main">
-        {!p.studying && <button className="primary start" onClick={p.start}>{t('startStudying')}</button>}
-        <Round icon={p.micOn ? 'mic' : 'micOff'} label={p.micOn ? t('micOff') : t('micOn')} on={p.micOn} onClick={p.toggleMic} />
-        {p.studying && p.hasCamera && <Round icon={p.onBreak ? 'play' : 'cup'} label={p.onBreak ? t('backToStudy') : t('takeBreak')} on={p.onBreak} onClick={() => p.setOnBreak(!p.onBreak)} />}
-        {p.studying && <Round icon="stop" label={t('stopStudying')} className="stop" onClick={p.stop} />}
-        <Round icon="back" label={t('sideBack')} onClick={p.back} />
-      </div>
-    </footer>
   );
 }
 
@@ -155,14 +122,14 @@ function Round({ icon, label, on, className = '', onClick }: { icon: IconName; l
 }
 
 /** Opens upwards. Closes on a choice, a click elsewhere, or Escape. */
-function Menu({ icon, label, onOpen, children }: { icon: IconName; label: string; onOpen: (open: boolean) => void; children: ReactNode }) {
+function Menu({ icon, label, onOpen, children }: { icon: IconName; label: string; onOpen?: () => void; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const tell = useRef(onOpen);
   tell.current = onOpen;
   useEffect(() => {
     if (!open) return;
-    tell.current(true);
+    tell.current?.();
     const outside = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
     const escape = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -171,7 +138,7 @@ function Menu({ icon, label, onOpen, children }: { icon: IconName; label: string
     };
     window.addEventListener('pointerdown', outside);
     window.addEventListener('keydown', escape);
-    return () => { window.removeEventListener('pointerdown', outside); window.removeEventListener('keydown', escape); tell.current(false); };
+    return () => { window.removeEventListener('pointerdown', outside); window.removeEventListener('keydown', escape); };
   }, [open]);
   return (
     <div className="menu-root" ref={root}>
@@ -195,14 +162,9 @@ const ICONS = {
   film: 'M4 5h16v14H4zM10 9l5 3-5 3z',
   self: 'M3 5h18v14H3zM13 12h5v4h-5z',
   gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100',
-  play: 'M8 5l11 7-11 7z',
-  back: 'M3 5h18v14H3zM15 9l-6 6M9 10v5h5',
   today: 'M3 6h5v4H3zM10 6h5v4h-5zM17 6h4v4h-4zM3 19h18',
   meet: 'M3 4h8v6H3zM13 4h8v6h-8zM3 12h8v6H3zM13 12h8v6h-8zM8 21h8',
-  quiet: 'M9 4h6M3 9h5v5H3zM10 9h5v5h-5zM17 9h4v5h-4zM10 19h4',
-  move: 'M3 4h11v8H3zM12 14h9v6h-9zM5 15v4M3 17h4',
   table: 'M4 13a8 4 0 1 0 16 0 8 4 0 1 0-16 0zM4 4h4v3H4zM10 3h4v3h-4zM16 4h4v3h-4zM10 19h4v3h-4z',
-  side: 'M3 4h18v16H3zM15 4v16M17 8h2M17 12h2M17 16h2',
   link: 'M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.700-5.700L12 7M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.700 5.700L12 17',
 };
 type IconName = keyof typeof ICONS;

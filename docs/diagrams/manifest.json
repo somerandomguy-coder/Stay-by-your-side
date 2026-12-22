@@ -23,7 +23,6 @@
     "src/room/Bars.tsx",
     "src/room/layout.ts",
     "src/room/Stage.tsx",
-    "src/room/sideWindow.ts",
     "src/theme.ts",
     "worker/env.d.ts",
     ".github/**"
@@ -47,7 +46,7 @@
         "worker/budget.ts",
         "worker/sharing.ts"
       ],
-      "sources_hash": "sha256:29439f57e848aafc"
+      "sources_hash": "sha256:d237e7a7055a295b"
     },
     {
       "id": "room-data",
@@ -103,7 +102,7 @@
         "shared/unlock.ts",
         "worker/room.ts"
       ],
-      "sources_hash": "sha256:6499a088c55e0798"
+      "sources_hash": "sha256:b802eae902a40ed1"
     },
     {
       "id": "presence-state",
@@ -116,7 +115,7 @@
         "src/room/Room.tsx",
         "src/breaks/BreakScene.tsx"
       ],
-      "sources_hash": "sha256:55325e3983a3c5ff"
+      "sources_hash": "sha256:5825e9ecd5c330bd"
     },
     {
       "id": "study-day-state",
@@ -141,7 +140,7 @@
         "shared/tiles.ts",
         "src/room/Room.tsx"
       ],
-      "sources_hash": "sha256:8af12faa3550c293"
+      "sources_hash": "sha256:2d858a9b3a506669"
     },
     {
       "id": "daily-cleanup",
@@ -170,7 +169,7 @@
         "src/thumbnail.ts",
         "src/room/ShareRooms.tsx"
       ],
-      "sources_hash": "sha256:cb19710a778cf500"
+      "sources_hash": "sha256:c904d7e1e4a32873"
     },
     {
       "id": "share-with-rooms",

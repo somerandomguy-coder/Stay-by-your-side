@@ -45,7 +45,7 @@ With four pretend friends in one Chrome, its graphics process reached 4.9 GB, an
 2. Read forward through a piece with one decoder (for example mediabunny's `canvases()` iterator) rather than starting over for each picture. Start over only when the position jumps.
 3. When nothing moves (paused, on a break, or ended), decode nothing.
 
-Keep these working: real-speed playback, the cross-fade, continuing at the right moment after a friend was live, and drawing in the side window, which uses that window's own clock (`homeOf` and `onMoved`).
+Keep these working: real-speed playback, the cross-fade, and continuing at the right moment after a friend was live.
 
 ## Done when
 

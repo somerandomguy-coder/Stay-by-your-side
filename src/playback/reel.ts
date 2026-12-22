@@ -3,7 +3,6 @@
 import { ALL_FORMATS, BufferSource, CanvasSink, Input } from 'mediabunny';
 import { LINE_SHOW_MS } from '../../shared/limits';
 import type { NextResponse, ReleasedPiece } from '../../shared/protocol';
-import { homeOf, onMoved } from '../room/sideWindow';
 
 export interface ReelSource {
   /** Released pieces from `fromMs` on. */
@@ -67,13 +66,11 @@ export class ReelPlayer {
     this.snapshot.height = canvas.height;
     void this.poll();
     this.loop();
-    this.offMoved = onMoved(() => { this.home.cancelAnimationFrame(this.raf); this.loop(); });
   }
 
   dispose() {
     this.disposed = true;
-    this.offMoved();
-    this.home.cancelAnimationFrame(this.raf);
+    cancelAnimationFrame(this.raf);
     for (const p of this.loaded.values()) void p.then((l) => l?.input.dispose());
   }
 
@@ -136,13 +133,10 @@ export class ReelPlayer {
 
   private loop = () => {
     if (this.disposed) return;
-    this.home = homeOf(this.canvas); // a hidden page draws nothing, but the side window does
-    this.raf = this.home.requestAnimationFrame(this.loop);
+    this.raf = requestAnimationFrame(this.loop);
     void this.frame();
   };
 
-  private home: Window = window;
-  private offMoved: () => void;
   private drawing = false;
 
   private async frame() {

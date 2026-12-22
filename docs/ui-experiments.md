@@ -1,8 +1,21 @@
 # UI experiments
 
-Written 2026-12-22. Status: all five looks and five themes are built. Next: study with each, then choose.
+Written 2026-12-22. Status: decided on 2026-12-23. Original, Like Meet and Study table stay, and so do all five themes. The other three are deleted.
 
-**To try them:** open a room and use the layout buttons at the top. Everyone sees them while this is an experiment.
+**To try them:** open a room and use the layout buttons at the top. Everyone picks their own, and it's remembered on their device.
+
+## The result
+
+| Look | Verdict |
+|---|---|
+| Original | Kept. Liked. |
+| Like Meet | Kept. Liked, and the most familiar. |
+| Study table | Kept. People took to it. |
+| Quiet desk, Zoom and move, Side window | Deleted. From Zoom and move, clicking to enlarge someone lives on in Like Meet, and dragging to swap places in Like Meet and Study table. |
+
+The deleted code is in git, at commit `2d35d3a`. The rest of this page is the original plan, kept as a record.
+
+## The plan
 
 Five looks for the room, all switchable in the same room, so they can be compared while really studying. Nothing changes about recording, unlocking or who sees whom.
 
@@ -98,7 +111,7 @@ Colours are separate from looks, so any theme works with any look. Everyone can 
 | A (built) | Looks 1 and 2 | You've studied with both |
 | B (built) | Look 3 | Enlarging or moving a friend never restarts their video |
 | C (built) | Looks 4 and 5 | You've studied with both |
-| D | Choose, combine, delete the losers | One look left, and its browser tests pass |
+| D (done) | Choose, combine, delete the losers | Only the chosen looks left, and their browser tests pass |
 
 The plan was to test after A, but all five were built first so they can be compared properly.
 

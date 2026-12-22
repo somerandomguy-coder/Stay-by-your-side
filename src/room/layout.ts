@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { Key } from '../i18n';
 
-export const LOOKS = { today: 'lookToday', meet: 'lookMeet', quiet: 'lookQuiet', move: 'lookMove', table: 'lookTable' } as const satisfies Record<string, Key>;
+export const LOOKS = { today: 'lookToday', meet: 'lookMeet', table: 'lookTable' } as const satisfies Record<string, Key>;
 export type Look = keyof typeof LOOKS;
 
 const STORE = 'sbys-look';
@@ -28,8 +28,8 @@ export function tileWidth(n: number, width: number, height: number, gap: number,
 }
 
 /** Rows of equal tiles, centred. */
-export function gridRects(n: number, width: number, height: number, max = Infinity, gap = GAP): Rect[] {
-  const w = tileWidth(n, width, height, gap, max);
+export function gridRects(n: number, width: number, height: number, max = Infinity): Rect[] {
+  const gap = GAP, w = tileWidth(n, width, height, gap, max);
   const cols = Math.max(1, Math.min(n, Math.floor((width + gap + 0.5) / (w + gap))));
   const rows = Math.ceil(n / cols);
   const top = (height - rows * tall(w) - (rows - 1) * gap) / 2;
@@ -99,23 +99,4 @@ export function useSize(el: HTMLElement | null, on: boolean) {
     return () => watch.disconnect();
   }, [el, on]);
   return size;
-}
-
-/** True after a few seconds without mouse, touch or keyboard. */
-export function useIdle(on: boolean, ms = 4000) {
-  const [idle, setIdle] = useState(false);
-  useEffect(() => {
-    if (!on) return;
-    let timer = 0;
-    const wake = () => {
-      setIdle(false);
-      clearTimeout(timer);
-      timer = window.setTimeout(() => setIdle(true), ms);
-    };
-    wake();
-    const events = ['pointermove', 'pointerdown', 'keydown', 'focusin'];
-    for (const e of events) window.addEventListener(e, wake);
-    return () => { clearTimeout(timer); for (const e of events) window.removeEventListener(e, wake); setIdle(false); };
-  }, [on, ms]);
-  return idle;
 }

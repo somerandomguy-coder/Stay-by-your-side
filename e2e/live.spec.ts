@@ -149,17 +149,5 @@ test('two friends see and hear each other live, across a break and a refresh', a
   await linh.getByRole('button', { name: 'Start studying' }).click();
   await movesOn(an);
   await movesOn(linh);
-
-  // And moving into the side window and back.
-  await linh.getByRole('button', { name: 'Side window' }).click();
-  const frames = () => linh.evaluate(() => {
-    const small = (window as unknown as { documentPictureInPicture: { window: Window } }).documentPictureInPicture.window;
-    return (small.document.querySelector('.tile.live video') as HTMLVideoElement).getVideoPlaybackQuality().totalVideoFrames;
-  });
-  await expect(linh.locator('.away')).toBeVisible();
-  const shown = await frames();
-  await expect.poll(frames).toBeGreaterThan(shown + 5);
-  await linh.getByRole('button', { name: 'Bring them back here' }).click();
-  await movesOn(linh);
   expect(errors).toEqual([]);
 });
