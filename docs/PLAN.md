@@ -332,6 +332,7 @@ Cloudflare doesn't document accepted audio formats, so test 16 kHz mono WAV firs
 
 Bugs found while reviewing the code:
 
+- [ ] Watching a recording decodes up to about 1,300 frames a second instead of about 1. Open: [playback-performance.md](playback-performance.md).
 - [x] A recording counted as unfinished for up to 3 hours after Stop, so "finished after 4h" came late.
 - [x] If you caught up just as a friend finished, the ending never appeared.
 - [x] The first person lost all their recordings as soon as anyone else arrived.
