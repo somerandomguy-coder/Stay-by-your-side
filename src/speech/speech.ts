@@ -3,18 +3,33 @@
 import { SPEECH_MAX_CLIP_MS } from '../../shared/limits';
 
 const RATE = 16_000;
-const THRESHOLD = 0.012; // RMS level that counts as speech
 const END_SILENCE_MS = 900;
 const MIN_VOICE_MS = 200; // how much of a clip must sound like a voice, not just be loud
 const KEEP_SILENCE_MS = 300;
 
 export interface Clip { wav: ArrayBuffer; durationMs: number; startedAt: number }
 
+/**
+ * How loud counts as "someone may be talking": well above the room's own noise, within limits. Set too
+ * high, quiet talking is cut into scraps, and Whisper turns scraps into made-up lines.
+ */
+export class Loudness {
+  private noise = QUIETEST;
+  isLoud(rms: number, ms: number) {
+    // Falls at once in every pause, and doubles every 10 seconds without one.
+    this.noise = Math.max(QUIETEST, Math.min(rms, this.noise * 2 ** (ms / 10_000)));
+    return rms > Math.min(LOUD_MAX, Math.max(LOUD_MIN, this.noise * 3));
+  }
+}
+const QUIETEST = 0.0005;
+const LOUD_MIN = 0.004, LOUD_MAX = 0.012;
+
 export class SpeechDetector {
   private ctx: AudioContext | null = null;
   private node: ScriptProcessorNode | null = null;
   private src: MediaStreamAudioSourceNode | null = null;
   private chunks: Float32Array[] = [];
+  private loudness = new Loudness();
   private speaking = false;
   private clipMs = 0;
   private voiceMs = 0;
@@ -36,7 +51,7 @@ export class SpeechDetector {
       const ms = (data.length / inRate) * 1000;
       let sum = 0;
       for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
-      const loud = Math.sqrt(sum / data.length) > THRESHOLD;
+      const loud = this.loudness.isLoud(Math.sqrt(sum / data.length), ms);
       const chunk = downsample(data, inRate, RATE);
       if (loud && !this.speaking) {
         this.speaking = true;

@@ -14,7 +14,7 @@ import { daysToDelete, isRoomIdle, nextRank } from '../shared/retention';
 import { applyViews, defaultTiles, type Tile } from '../shared/tiles';
 import { releasePieces, unlockedMs } from '../shared/unlock';
 import type { Budget } from './budget';
-import { parseWords, promptOf, toSubtitle, type Transcript, type Words } from './subtitles';
+import { parseWords, promptOf, toSubtitle, type Transcript } from './subtitles';
 import { Sharing, SHARING_SCHEMA, type NewPiece, type SharedLine, type SharedPiece } from './sharing';
 import { hashSecret, randomHex, randomToken, sha256Hex, verifySecret } from './crypto';
 
@@ -848,10 +848,15 @@ export class Room extends DurableObject<Env> {
     const day = this.one<DayRow>(`SELECT * FROM study_day WHERE member_id = ? AND day_key = ?`, a.member.id, input.dayKey);
     if (!day) return fail('bad_request');
     if (day.speech_ms + input.durationMs > SPEECH_MAX_MS_PER_DAY) return fail('limit');
-    if (!(await this.budget().reserveSpeech(input.durationMs))) return fail('budget');
-    const language = (a.member.language ?? this.room()!.language) as Language;
     const words = parseWords(input.words ?? '');
-    const text = toSubtitle(await this.transcribe(input.audio, language, input.durationMs, words), words).slice(0, LINE_MAX_CHARS);
+    const hint = promptOf(words);
+    if (!(await this.budget().reserveSpeech(input.durationMs * (hint ? 2 : 1)))) return fail('budget');
+    const language = (a.member.language ?? this.room()!.language) as Language;
+    const [heard, hinted] = await Promise.all([
+      this.transcribe(input.audio, language, input.durationMs),
+      hint ? this.transcribe(input.audio, language, input.durationMs, hint).catch(() => undefined) : undefined,
+    ]);
+    const text = toSubtitle(heard, words, hinted).slice(0, LINE_MAX_CHARS);
     // The audio is never stored: only the text survives this call.
     this.sql.exec(`UPDATE study_day SET speech_ms = speech_ms + ? WHERE member_id = ? AND day_key = ?`, input.durationMs, a.member.id, input.dayKey);
     if (!text) return { ok: true as const, line: null };
@@ -861,14 +866,14 @@ export class Room extends DurableObject<Env> {
     return { ok: true as const, line: { id: row!.id, atMs: Math.round(input.atMs), text } };
   }
 
-  private async transcribe(audio: ArrayBuffer, language: Language, durationMs: number, words: Words): Promise<Transcript> {
+  private async transcribe(audio: ArrayBuffer, language: Language, durationMs: number, hint?: string): Promise<Transcript> {
     if (this.env.FAKE_AI === '1') return { text: `(test) ${Math.round(durationMs / 1000)}s of speech` };
     let bin = '';
     const bytes = new Uint8Array(audio);
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     // The filter matters most: without it, typing or a fan becomes "subscribe to the channel".
     return ((await this.env.AI.run('@cf/openai/whisper-large-v3-turbo' as never, {
-      audio: btoa(bin), language, vad_filter: true, condition_on_previous_text: false, initial_prompt: promptOf(words),
+      audio: btoa(bin), language, vad_filter: true, condition_on_previous_text: false, initial_prompt: hint,
     } as never)) ?? {}) as Transcript;
   }
 

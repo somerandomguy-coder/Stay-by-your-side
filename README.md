@@ -99,7 +99,7 @@ It's built to cost $0 and to stop instead of charging. On the free plan, Workers
 | Stored video | 10 GB | 8 GB | Recordings wait on your device and upload when there's room |
 | Uploads | 1 million | 800,000 | Same |
 | Live video | 1,000 GB | 700 GB, approved rooms only | Friends see recordings instead |
-| Subtitles | about 214 minutes a day | 200 minutes a day | New speech isn't written down until the next day |
+| Subtitles | about 214 minutes a day | 200 minutes a day | New speech isn't written down until the next day. Speech counts double for people with a word list |
 
 The live video number is an estimate from how many people are connected, because the video itself doesn't pass through the Worker. Upgrading to the paid Workers plan removes the free plan's hard stop, so set spending limits there first.
 

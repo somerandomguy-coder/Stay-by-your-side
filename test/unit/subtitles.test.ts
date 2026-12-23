@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { soundsLikeVoice } from '../../src/speech/speech';
+import { Loudness, soundsLikeVoice } from '../../src/speech/speech';
 import { parseWords, promptOf, toSubtitle } from '../../worker/subtitles';
 
 const none = parseWords('');
@@ -36,9 +36,22 @@ describe('subtitles', () => {
   });
 
   it('drops the word list when it is read back, but not one word of it', () => {
-    const words = parseWords('Tailscale\nHono\neigenvalues');
-    expect(say('Tailscale, Hono, eigenvalues.', words)).toBe('');
-    expect(say('Hono', words)).toBe('Hono');
+    const words = parseWords('Tailscale\nP-frame\npredict frame');
+    const both = (heard: string, hinted: string) => toSubtitle({ text: heard }, words, { text: hinted });
+    expect(both('cái này và kia', 'P-frame, P-frame, P-frame, predict frame.')).toBe('cái này và kia');
+    expect(both('Tên lét', 'Tailscale')).toBe('Tailscale');
+    expect(both('hôm nay học pê phem nhé', 'hôm nay học P-frame nhé')).toBe('hôm nay học P-frame nhé');
+    // Nobody spoke, according to the version without hints: then invented English doesn't count either.
+    expect(both('Hãy subscribe cho kênh La La School', 'Thank you very much.')).toBe('');
+    expect(both('', 'P-frame')).toBe('');
+    // The hint sent it off into another language.
+    expect(both('Ừ, bài này khó.', 'No, I guess I saw.')).toBe('Ừ, bài này khó.');
+  });
+
+  it('drops one word over and over, but not ordinary repetition', () => {
+    expect(say('Now, now, now, now, now, now, now, now.')).toBe('');
+    expect(say('Ước, ớt, ớt, ớt, ớt, ớt, ớt, ớt.')).toBe('');
+    for (const line of ['đúng rồi, đúng rồi', 'mình học bài, mình học bài, mình học bài đến tối', '我今天在学习线性代数，今天学习']) expect(say(line)).toBe(line);
   });
 });
 
@@ -50,6 +63,15 @@ describe('telling a voice from a noise', () => {
   // A buzz at a voice's pitch with a few overtones, over some background noise.
   const voice = (pitch: number) => make((i) => [1, 2, 3, 5, 8].reduce((s, k) => s + Math.sin((2 * Math.PI * pitch * k * i) / RATE) / k, 0) * 0.1 + random() * 0.02);
   it('hears low and high voices', () => { for (const p of [90, 140, 220, 330]) expect(soundsLikeVoice(voice(p), RATE), `${p} Hz`).toBe(true); });
+  it('hears quiet talking in a quiet room, and ignores the noise of a loud one', () => {
+    const quiet = new Loudness();
+    const talk = Array.from({ length: 700 }, (_, i) => quiet.isLoud(i % 12 < 9 ? 0.006 : 0.0008, 85)); // a minute, with short pauses
+    expect(talk.filter(Boolean).length).toBe(58 * 9 + 4);
+    const fan = new Loudness();
+    const hum = Array.from({ length: 700 }, () => fan.isLoud(0.008, 85));
+    expect(hum.slice(350).some(Boolean)).toBe(false); // it learns the fan
+    expect(fan.isLoud(0.03, 85)).toBe(true); // and still hears you over it
+  });
   it('ignores hiss and key taps', () => {
     expect(soundsLikeVoice(make(() => random() * 0.1), RATE)).toBe(false);
     expect(soundsLikeVoice(make((i) => (i > 400 ? random() * 0.5 * Math.exp(-(i - 400) / 260) : 0)), RATE)).toBe(false);

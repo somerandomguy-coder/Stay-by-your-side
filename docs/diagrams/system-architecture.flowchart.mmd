@@ -28,7 +28,7 @@ flowchart LR
     room <-->|"reserve before spending"| budget
     room -->|"copy a recording to your other rooms"| room
     room -->|"put / get / delete pieces"| r2
-    room -->|"transcribe, audio discarded"| ai
+    room -->|"transcribe (twice with a word list), audio discarded"| ai
     livec <-->|"/live/* after membership check"| worker
     worker -->|"SFU secret stays here"| sfu
     livec <-->|WebRTC media| sfu

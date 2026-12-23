@@ -47,7 +47,7 @@
         "worker/sharing.ts",
         "worker/subtitles.ts"
       ],
-      "sources_hash": "sha256:f7848a9e9c395a9d"
+      "sources_hash": "sha256:11c42d2313bdf1e8"
     },
     {
       "id": "room-data",
@@ -59,7 +59,7 @@
         "worker/room.ts",
         "worker/sharing.ts"
       ],
-      "sources_hash": "sha256:11424d5c82b437e1"
+      "sources_hash": "sha256:210a365d0b5f772c"
     },
     {
       "id": "join-and-presence",
@@ -76,7 +76,7 @@
         "src/pages/Home.tsx",
         "worker/crypto.ts"
       ],
-      "sources_hash": "sha256:67c8531ac1dc3b46"
+      "sources_hash": "sha256:5b895e942cabf41d"
     },
     {
       "id": "recording-upload",
@@ -91,7 +91,7 @@
         "shared/limits.ts",
         "src/room/Sending.tsx"
       ],
-      "sources_hash": "sha256:c656d150ccba9650"
+      "sources_hash": "sha256:4b95cc13a4742abc"
     },
     {
       "id": "locked-playback",
@@ -104,7 +104,7 @@
         "shared/unlock.ts",
         "worker/room.ts"
       ],
-      "sources_hash": "sha256:ff5757bf8aaf229e"
+      "sources_hash": "sha256:20ad5dcbf08f8fc0"
     },
     {
       "id": "presence-state",
@@ -117,7 +117,7 @@
         "src/room/Room.tsx",
         "src/breaks/BreakScene.tsx"
       ],
-      "sources_hash": "sha256:b496cd9a91962586"
+      "sources_hash": "sha256:9bc16663e97e5e56"
     },
     {
       "id": "study-day-state",
@@ -130,7 +130,7 @@
         "shared/retention.ts",
         "shared/day.ts"
       ],
-      "sources_hash": "sha256:5c20ff5b7777626a"
+      "sources_hash": "sha256:a0eec48fc3d1dd4a"
     },
     {
       "id": "default-tiles",
@@ -154,7 +154,7 @@
         "worker/room.ts",
         "shared/retention.ts"
       ],
-      "sources_hash": "sha256:07278e14aaebb13d"
+      "sources_hash": "sha256:10ba31cbe088b76a"
     },
     {
       "id": "roles",

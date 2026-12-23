@@ -58,9 +58,13 @@ A copy sent later in the day takes the next free "today" rank, since ranks alrea
 
 Whisper learned from online video. Given noise, it writes what such videos usually say: on 2026-12-23, typing and a fan's hum both came back as "Hãy subscribe cho kênh La La School…", with high confidence. Its "nobody spoke" score is always 0 on Workers AI, so it can't be used.
 
-Three filters, in order: the browser sends a clip only if part of it repeats like a voice does (a pitch between 70 and 400 Hz); Whisper's own speech filter (`vad_filter`) runs before transcribing; and known made-up lines are dropped. In that test the speech filter alone stopped all five kinds of noise and kept all four spoken samples (English and Chinese; no Vietnamese voice was available).
+Three filters, in order: the browser sends a clip only if part of it repeats like a voice does (a pitch between 70 and 400 Hz); Whisper's own speech filter (`vad_filter`) runs before transcribing; and known made-up lines and one word repeated over and over are dropped. In that test the speech filter alone stopped all five kinds of noise and kept all four spoken samples (English and Chinese; no Vietnamese voice was available).
 
-Your own word list is sent as a hint with each clip, which turned "Hano" into "Hono". It lives in the browser, not on the server, so it works across rooms without telling any room about the others. Retraining a model waits until real speech has been measured: a custom model can't run on the current free setup.
+**How loud counts as talking follows the room.** A fixed limit cut quiet Vietnamese speech into scraps, and Whisper turned the scraps into made-up lines. In one long recording of real talking it caught 4 minutes; the limit that follows the background noise caught 33, in whole sentences.
+
+**With a word list, each clip is transcribed twice**, once without it. The list fixed real terms (such as "compress"), but on unclear sound it brought out invented English and repeats of the list itself. So the plain version decides whether anybody spoke, and the hinted one is used only if it's clearly the same sentence. Such clips count double towards the daily limit.
+
+Your own word list is sent as a hint with each clip. It lives in the browser, not on the server, so it works across rooms without telling any room about the others. Retraining a model waits until real speech has been measured: a custom model can't run on the current free setup.
 
 ## Smaller choices
 

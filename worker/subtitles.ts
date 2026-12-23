@@ -43,10 +43,15 @@ export function isMadeUp(text: string) {
   return MADE_UP.some((r) => r.test(p));
 }
 
-/** With nothing to hear, Whisper sometimes reads the word list back. One word may be real; several in list order aren't. */
+/** Unsure what it heard, Whisper parrots the word list: "P-frame, P-frame, delta". One word alone may be real. */
 function isPromptEcho(text: string, words: Words) {
-  const p = plain(text);
-  return words.terms.length > 1 && plain(words.terms.join(' ')).includes(p) && words.terms.filter((t) => ` ${p} `.includes(` ${plain(t)} `)).length > 1;
+  let rest = ` ${plain(text).replace(/ /g, '  ')} `, found = 0; // doubled spaces, so neighbours can both match
+  for (const term of words.terms.map(plain).filter(Boolean).sort((x, y) => y.length - x.length)) {
+    const parts = rest.split(` ${term.replace(/ /g, '  ')} `);
+    found += parts.length - 1;
+    rest = parts.join(' ');
+  }
+  return found > 1 && !rest.trim();
 }
 
 function applyFixes(text: string, words: Words) {
@@ -59,12 +64,37 @@ function applyFixes(text: string, words: Words) {
   return text;
 }
 
-export function toSubtitle(out: Transcript, words: Words) {
+/** Words, or single characters in Chinese, which has no spaces. */
+const wordsOf = (s: string) => plain(s).match(/\p{Script=Han}|[^\s\p{Script=Han}]+/gu) ?? [];
+
+/** "now, now, now, now, now, now" */
+function isStuck(text: string) {
+  const w = wordsOf(text);
+  return w.length >= 6 && new Set(w).size / w.length <= 0.25;
+}
+
+/** Is this the same sentence with better words, rather than a different one? */
+function sameSentence(heard: string, hinted: string, words: Words) {
+  const a = wordsOf(heard), b = new Set(wordsOf(hinted));
+  if (a.length > 2) return a.filter((w) => b.has(w)).length / a.length >= 0.3;
+  return words.terms.some((t) => ` ${plain(hinted)} `.includes(` ${plain(t)} `)); // too short to compare
+}
+
+function clean(out: Transcript) {
   const segments = out.segments?.length ? out.segments : [{ text: out.text }];
-  const kept = segments.filter((s) => {
-    const text = s.text ?? '';
-    if (!plain(text) || isMadeUp(text) || isPromptEcho(text, words)) return false;
-    return (s.compression_ratio ?? 0) <= 2.4; // the same words over and over
-  });
-  return applyFixes(kept.map((s) => s.text!.trim()).join(' ').normalize('NFC'), words).trim();
+  return segments
+    .filter((s) => plain(s.text ?? '') && !isMadeUp(s.text!) && !isStuck(s.text!) && (s.compression_ratio ?? 0) <= 2.4) // 2.4: the same words over and over
+    .map((s) => s.text!.trim()).join(' ').normalize('NFC');
+}
+
+/**
+ * `hinted` is the same clip transcribed with your word list. The list helps with real speech, but on unclear
+ * sound it brings out invented English, which no filter recognises. So the plain version decides whether
+ * anybody spoke, and the hinted one only improves the wording.
+ */
+export function toSubtitle(heard: Transcript, words: Words, hinted?: Transcript) {
+  const text = clean(heard);
+  if (!text) return '';
+  const better = hinted ? clean(hinted) : '';
+  return applyFixes(better && !isPromptEcho(better, words) && sameSentence(text, better, words) ? better : text, words).trim();
 }
