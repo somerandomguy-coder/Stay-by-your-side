@@ -147,6 +147,13 @@ export class Sharing {
     if (to.length) this.push();
   }
 
+  /** You corrected a line: rooms that have it, or are about to, get the new words. */
+  lineEdited(lineId: number) {
+    if (!this.h.one(`SELECT 1 FROM share_line WHERE line_id = ? LIMIT 1`, lineId)) return;
+    this.h.run(`UPDATE share_line SET sent = 0 WHERE line_id = ?`, lineId);
+    this.push();
+  }
+
   /** Tell the other rooms whether you're still at it, so your recording there doesn't look finished. */
   async tell(memberId: string, day: string, going: boolean, only?: string) {
     const startedAt = this.startedAt(memberId, day);
@@ -208,7 +215,8 @@ export class Sharing {
       const sent = this.h.one<{ sent: number }>(`SELECT sent FROM share_piece WHERE target_room = ? AND piece_id = ?`, l.target_room, p.id)?.sent;
       if (!sent) continue;
       if (sent === 1) await this.target(l.target_room).putSharedLine(l.key, { sourceDay: l.day_key, lineId: l.line_id, pieceId: p.id, offsetMs: l.at_ms - p.start_ms, text: l.text });
-      this.h.run(`UPDATE share_line SET sent = 1 WHERE target_room = ? AND line_id = ?`, l.target_room, l.line_id);
+      // Edited while it was on its way? Then it stays queued and goes again.
+      this.h.run(`UPDATE share_line SET sent = 1 WHERE target_room = ? AND line_id = ? AND EXISTS (SELECT 1 FROM line WHERE id = ? AND text = ?)`, l.target_room, l.line_id, l.line_id, l.text);
     }
   }
 
@@ -310,7 +318,8 @@ export class Sharing {
     const p = s && this.h.one<Piece>(`SELECT * FROM piece WHERE id = ? AND member_id = ?`, l.pieceId, s.member_id);
     if (!s || !p) return;
     const source = `${this.sourceOf(s, l.sourceDay)}/${l.lineId}`;
-    if (this.h.one(`SELECT 1 FROM line WHERE member_id = ? AND day_key = ? AND source = ?`, s.member_id, p.day_key, source)) return;
+    const known = this.h.one<{ id: number }>(`SELECT id FROM line WHERE member_id = ? AND day_key = ? AND source = ?`, s.member_id, p.day_key, source);
+    if (known) { this.h.run(`UPDATE line SET text = ? WHERE id = ?`, l.text, known.id); return; }
     this.h.run(`INSERT INTO line (member_id, day_key, at_ms, text, source) VALUES (?, ?, ?, ?, ?)`, s.member_id, p.day_key, p.start_ms + l.offsetMs, l.text, source);
   }
 

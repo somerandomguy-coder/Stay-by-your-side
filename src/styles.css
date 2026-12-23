@@ -10,13 +10,13 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; }
-button, select, input { font: inherit; }
+button, select, input, textarea { font: inherit; }
 button { padding: 8px 14px; border-radius: var(--radius-button); border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
 button:disabled { opacity: .5; cursor: default; }
 button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 button.danger { color: var(--rec); }
 button.on { border-color: var(--accent); color: var(--accent); }
-select, input { padding: 8px 10px; border-radius: var(--radius-button); border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+select, input, textarea { padding: 8px 10px; border-radius: var(--radius-button); border: 1px solid var(--line); background: var(--card); color: var(--fg); }
 .muted { color: var(--muted); }
 .error { color: var(--rec); }
 .center { min-height: 60vh; display: grid; place-content: center; text-align: center; gap: 12px; padding: 24px; }
@@ -38,6 +38,10 @@ select, input { padding: 8px 10px; border-radius: var(--radius-button); border: 
 .warning, .info { margin: 10px 0; padding: 8px 12px; border-radius: 8px; font-size: 14px; }
 .warning { background: var(--warn-bg); }
 .info { background: var(--info-bg); }
+.sending { display: flex; align-items: center; gap: 10px; }
+.spinner { flex: none; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+@keyframes spin { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-top: 12px; }
 .tile { position: relative; aspect-ratio: 16 / 9; background: #111; border-radius: var(--radius); overflow: hidden; color: #fff; }
@@ -78,6 +82,10 @@ select, input { padding: 8px 10px; border-radius: var(--radius-button); border: 
 .panel h3, .panel h4 { margin: 4px 0; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .grow { flex: 1; }
+.lines { display: grid; gap: 8px; }
+.line input { min-width: 0; flex-basis: 160px; }
+.words summary { cursor: pointer; }
+.words textarea { width: 100%; resize: vertical; }
 .share { margin-top: 16px; font-size: 13px; word-break: break-all; }
 
 /* ---------- looks that fill the window (Like Meet, Study table) ---------- */

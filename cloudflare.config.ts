@@ -30,8 +30,8 @@ export default defineConfig({
 				worker: "stay-by-your-side",
 				exportName: "Budget",
 			}),
-			// Whisper for subtitles. Locally, set FAKE_AI=1 in .dev.vars to use a stand-in.
-			AI: bindings.ai(),
+			// Whisper for subtitles. Locally a stand-in replaces it, unless you run with CF_REMOTE=1.
+			AI: bindings.ai({ dev: { remote: true } }),
 		},
 		exports: {
 			Room: exports.durableObject({

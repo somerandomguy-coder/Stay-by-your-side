@@ -17,6 +17,8 @@ import { drawThumbnail } from '../thumbnail';
 import { FullBar, LanguageSelect, LookPicker, roomLink, ThemeSelect, TodayBar, type BarProps, type Panel } from './Bars';
 import { CompanyList, CompanyNote } from './Company';
 import { savedLook, saveLook, type Look } from './layout';
+import { Lines, myWords } from './Lines';
+import { isWorking, SendingNote, useLeaveWarning, workText, type Work } from './Sending';
 import { ShareRooms } from './ShareRooms';
 import { ME, Stage, type Person } from './Stage';
 import { StudyTimer } from './StudyTimer';
@@ -38,7 +40,10 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
   const [camera, setCamera] = useState<MediaStream | null>(null);
   const [mic, setMic] = useState<MediaStream | null>(null);
   const [noCamera, setNoCamera] = useState(false);
-  const [upload, setUpload] = useState<UploadState>({ pending: 0, pendingMs: 0, offline: false, full: false });
+  const [upload, setUpload] = useState<UploadState>({ pending: 0, pendingMs: 0, offline: false, full: false, stuck: false });
+  const [saving, setSaving] = useState(false);
+  const [words, setWords] = useState({ busy: 0, saved: 0 }); // clips being turned into subtitles, and lines saved so far
+  const [stopped, setStopped] = useState(false); // you studied on camera and pressed Stop
   const uploadRef = useRef(upload);
   uploadRef.current = upload;
   const [blur, setBlur] = useState(localStorage.getItem('sbys-blur') === '1');
@@ -60,6 +65,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
   useEffect(() => {
     const r = new Recorder(room.id, () => sessionDay.current || stateRef.current?.today || '');
     r.onUpload = setUpload;
+    r.onSaving = setSaving;
     setRecorder(r);
     return () => { void r.stop(); r.uploader.stop(); };
   }, [room.id]);
@@ -85,12 +91,14 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
       setNoCamera(true); // no camera: watch live friends, unlock nothing
     }
     setStudying(true);
+    setStopped(false);
     setOnBreak(false);
   };
 
   const stop = async () => {
     setStudying(false);
     setOnBreak(false);
+    setStopped(!!camera);
     recorder?.setRunning(false);
     await recorder?.stop();
     camera?.getTracks().forEach((tr) => tr.stop());
@@ -157,12 +165,19 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
         if (!s || !recordingRef.current) return; // nothing to attach the words to
         // Save the line at its position in today's recording.
         const atMs = Math.max(0, recordedNow() - (Date.now() - clip.startedAt));
-        api.speech(room.id, s.me.sessionDay, atMs, clip.durationMs, clip.wav).catch(() => { /* offline: the words are lost, the video isn't */ });
+        setWords((w) => ({ ...w, busy: w.busy + 1 }));
+        api.speech(room.id, s.me.sessionDay, atMs, clip.durationMs, clip.wav, myWords()).catch(() => { /* offline: the words are lost, the video isn't */ })
+          .finally(() => setWords((w) => ({ busy: w.busy - 1, saved: w.saved + 1 })));
       };
       detector.start(stream.getAudioTracks()[0]);
     }).catch(() => setMicOn(false));
     return () => { cancelled = true; detector?.stop(); };
   }, [micOn, room.id, recordedNow]);
+
+  // ---------- what still has to be sent ----------
+
+  const work: Work = { saving, upload, words: words.busy };
+  useLeaveWarning(recordingNow || isWorking(work)); // the current minute isn't stored anywhere yet
 
   // ---------- presence ----------
 
@@ -280,13 +295,14 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
           {recordingNow && <span className="badge rec">● {t('recording')}</span>}
           {mine.rank && hasCamera && <span className="badge rank">{t('rank', { n: ordinal(mine.rank) })}</span>}
           {micOn && recordingNow && <span className="badge notice">🎤 {t('subtitlesSaved')}</span>}
-          {upload.pending > 0 && <span className="badge muted">{upload.full ? t('storageFull') : upload.offline ? t('offline') : t('uploading', { n: upload.pending })}</span>}
+          {(studying || !stopped) && workText(work, t) && <span className="badge muted">{workText(work, t)}</span>}
         </div>
         <LookPicker look={look} t={t} onChange={(next) => { saveLook(next); setLook(next); }} />
         {!full && <><ThemeSelect t={t} /><LanguageSelect lang={lang} onChange={changeLang} t={t} /></>}
       </header>
 
       <div className="notes">
+        {!studying && stopped && <SendingNote work={work} t={t} />}
         <CompanyNote roomId={room.id} company={mine.company} t={t} duration={duration} labelFor={labelFor} />
         {frameMethod() === 'bitmaps' && studying && <div className="warning">{t('firefoxWarning')}</div>}
         {noCamera && <div className="warning">{t('noCamera')}</div>}
@@ -316,7 +332,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
           ))}
         </section>
       )}
-      {panel === 'mine' && <MyPanel roomId={room.id} me={mine} t={t} lang={lang} duration={duration} today={state.today}>
+      {panel === 'mine' && <MyPanel roomId={room.id} me={mine} t={t} lang={lang} duration={duration} today={state.today} linesSaved={words.saved}>
         <CompanyList company={mine.company} t={t} duration={duration} labelFor={labelFor} />
       </MyPanel>}
       {panel === 'settings' && <SettingsPanel room={state.room} members={state.members} meId={mine.id} t={t} />}
@@ -371,12 +387,10 @@ function SelfTile({ stream, hint, name, onBreak, status, timer, floats, t }: { t
   );
 }
 
-function MyPanel({ roomId, me, t, lang, duration, today, children }: { roomId: string; me: RoomState['me']; t: T; lang: Language; duration: (ms: number) => string; today: string; children: React.ReactNode }) {
-  const [lines, setLines] = useState<{ id: number; atMs: number; text: string }[]>([]);
+function MyPanel({ roomId, me, t, lang, duration, today, linesSaved, children }: { roomId: string; me: RoomState['me']; t: T; lang: Language; duration: (ms: number) => string; today: string; linesSaved: number; children: React.ReactNode }) {
   const [making, setMaking] = useState<number | null>(null);
   const [err, setErr] = useState('');
   const day = me.sessionDay || today;
-  useEffect(() => { api.myLines(roomId, day).then((r) => setLines(r.lines)).catch(() => {}); }, [roomId, day]);
 
   const download = async () => {
     setErr('');
@@ -408,14 +422,7 @@ function MyPanel({ roomId, me, t, lang, duration, today, children }: { roomId: s
       {err && <p className="error">{err}</p>}
       <ShareRooms roomId={roomId} day={day} recordedMs={me.recordedMs} t={t} duration={duration} />
       {children}
-      <h4>{t('myLines')}</h4>
-      {lines.map((l) => (
-        <div className="row" key={l.id}>
-          <span className="muted">{Math.floor(l.atMs / 60000)}:{String(Math.floor((l.atMs % 60000) / 1000)).padStart(2, '0')}</span>
-          <span className="grow">{l.text}</span>
-          <button onClick={async () => { await api.deleteLine(roomId, l.id); setLines((x) => x.filter((y) => y.id !== l.id)); }}>{t('delete')}</button>
-        </div>
-      ))}
+      <Lines roomId={roomId} day={day} added={linesSaved} t={t} />
     </section>
   );
 }

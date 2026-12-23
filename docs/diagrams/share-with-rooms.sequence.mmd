@@ -28,7 +28,7 @@ sequenceDiagram
         end
     end
     opt Subtitles allowed and their piece is copied
-        A->>B: putSharedLine(key, piece, offset, text)
+        A->>B: putSharedLine(key, piece, offset, text), again if Linh corrects it
     end
     A->>B: sharedStatus when Linh starts or stops, so B knows when it's finished
     opt Linh deletes the recording in A, or takes it back

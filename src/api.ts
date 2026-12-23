@@ -26,6 +26,7 @@ export const api = {
   deleteReel: (id: string, memberId: string, dayKey: string) => call('DELETE', `/api/rooms/${id}/reels/${memberId}/${dayKey}`),
   myLines: (id: string, dayKey: string) => call<{ lines: { id: number; atMs: number; text: string }[] }>('GET', `/api/rooms/${id}/my/${dayKey}/lines`),
   deleteLine: (id: string, lineId: number) => call('DELETE', `/api/rooms/${id}/lines/${lineId}`),
+  editLine: (id: string, lineId: number, text: string) => call<{ text: string }>('PUT', `/api/rooms/${id}/lines/${lineId}`, { text }),
   shareTicket: (id: string) => call<{ ticket: string }>('POST', `/api/rooms/${id}/share-ticket`),
   shares: (id: string, dayKey: string) => call<{ shares: ShareInfo[] }>('GET', `/api/rooms/${id}/shares/${dayKey}`),
   setShare: (id: string, target: string, b: { on: boolean; subtitles: boolean; ticket?: string }) => call('PUT', `/api/rooms/${id}/shares/${target}/settings`, b),
@@ -35,10 +36,10 @@ export const api = {
   remove: (id: string, memberId: string) => call('POST', `/api/rooms/${id}/admin/remove`, { memberId }),
   setDemo: (id: string, enabled: boolean) => call('POST', `/api/rooms/${id}/admin/demo`, { enabled }),
   deleteRoom: (id: string) => call('DELETE', `/api/rooms/${id}/admin/room`),
-  speech: async (id: string, dayKey: string, atMs: number, durationMs: number, wav: ArrayBuffer) => {
+  speech: async (id: string, dayKey: string, atMs: number, durationMs: number, wav: ArrayBuffer, words: string) => {
     const res = await fetch(`/api/rooms/${id}/speech`, {
       method: 'POST', body: wav, credentials: 'same-origin',
-      headers: { 'Content-Type': 'audio/wav', 'X-Day-Key': dayKey, 'X-At-Ms': String(Math.round(atMs)), 'X-Duration-Ms': String(durationMs) },
+      headers: { 'Content-Type': 'audio/wav', 'X-Day-Key': dayKey, 'X-At-Ms': String(Math.round(atMs)), 'X-Duration-Ms': String(durationMs), 'X-Words': encodeURIComponent(words) },
     });
     return res.ok;
   },

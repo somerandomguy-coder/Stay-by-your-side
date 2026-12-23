@@ -172,6 +172,20 @@ describe('locked playback', () => {
     expect(r.pieces[0].lines).toEqual([]);
     expect(r.pieces[1].lines.map((l) => l.text)).toEqual([line.text]);
 
+    // You can correct your own lines, but not someone else's. Friends see the new words.
+    const edit = (cookie: string, text: unknown) => api(`/api/rooms/${roomId}/lines/${line.id}`, { method: 'PUT', cookie, body: { text } });
+    expect((await edit(an.cookie, 'hacked')).status).toBe(403);
+    for (const bad of ['  ', 'x'.repeat(501), 5]) expect((await edit(owner, bad)).status).toBe(400);
+    expect((await edit(owner, ' Học Tailscale ')).status).toBe(200);
+    expect((await next(roomId, an.cookie, linhId, DAY)).pieces[1].lines.map((l) => l.text)).toEqual(['Học Tailscale']);
+
+    // Your own words arrive with the speech and are used right away.
+    const spoken = await api(`/api/rooms/${roomId}/speech`, {
+      method: 'POST', cookie: owner, body: new Uint8Array(100),
+      headers: { 'X-Day-Key': DAY, 'X-At-Ms': '80000', 'X-Duration-Ms': '4000', 'X-Words': encodeURIComponent('speech = tiếng nói') },
+    });
+    expect(((await spoken.json()) as { line: { text: string } }).line.text).toBe('(test) 4s of tiếng nói');
+
     // You can delete your own lines, but not someone else's.
     expect((await api(`/api/rooms/${roomId}/lines/${line.id}`, { method: 'DELETE', cookie: an.cookie })).status).toBe(403);
     expect((await api(`/api/rooms/${roomId}/lines/${line.id}`, { method: 'DELETE', cookie: owner })).status).toBe(200);

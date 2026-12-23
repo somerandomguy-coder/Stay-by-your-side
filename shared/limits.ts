@@ -18,6 +18,8 @@ export const LOOKAHEAD_MS = 120_000;
 export const SPEECH_MAX_CLIP_MS = 30_000;
 export const SPEECH_MAX_MS_PER_DAY = 2 * 3_600_000;
 export const LINE_SHOW_MS = 30_000;
+export const LINE_MAX_CHARS = 500;
+export const MAX_WORDS_CHARS = 400; // your own word list; Whisper only reads a short hint
 
 export const PIN_MAX_TRIES = 5;
 export const PIN_LOCK_MS = 15 * 60_000;

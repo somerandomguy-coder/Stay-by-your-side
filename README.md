@@ -77,7 +77,7 @@ npm run e2e        # Playwright with Chrome's fake camera and mic (starts the de
 |---|---|
 | Unit | 4am day boundary and daylight saving, default tiles, ranks, the unlock rule, retention |
 | Worker | Spending limits, endings, pausing while a friend is live, who stayed with you, join, PINs and the 15-minute lockout, password, creator controls, origin checks, the 6-person limit, upload limits, locked pieces, breaks, subtitles, 1st/2nd/3rd arrival, a session past 4am, the cleanup alarm, idle rooms |
-| Browser | Live video and sound between two people (a stand-in replaces Cloudflare's SFU; `REAL_SFU=1` uses the real one), study timer, looks and themes, blur, camera and mic released on Stop and removal, live video only with a friend present, join, PIN refusal, break card, recording while offline, refresh, playback, locked piece refused, subtitles, timelapse download |
+| Browser | Live video and sound between two people (a stand-in replaces Cloudflare's SFU; `REAL_SFU=1` uses the real one), study timer, looks and themes, blur, camera and mic released on Stop and removal, live video only with a friend present, join, PIN refusal, break card, recording while offline, refresh, playback, locked piece refused, subtitles and correcting them, what is still being sent after Stop, the warning before closing too early, timelapse download |
 
 The fake clock exists only in the test environment (`TEST_CLOCK`), never in production. GitHub runs all three on every push and pull request.
 
@@ -115,6 +115,6 @@ Create a room, study in it with your own camera (only your own footage), then op
 - You can blur your camera. The clear picture then never leaves your device.
 - Friends can see how long you studied with their recording.
 - You can share your recording with your other rooms (off by default). Friends there aren't told which other rooms you're in.
-- Recordings never contain audio. Speech becomes text and the audio is thrown away.
+- Recordings never contain audio. Speech becomes text and the audio is thrown away. Your own word list stays in your browser and is sent only along with your speech.
 - Recordings are kept 7 days. Each person's latest day is kept up to 30 days, and unused rooms delete themselves after 30 days.
 - This repo is public: never commit `.dev.vars`, room links, or recordings of real people.

@@ -13,6 +13,8 @@ export function frameMethod(): FrameMethod {
   return 'bitmaps'; // Firefox: draw to a bitmap on a timer; may stop in hidden tabs
 }
 
+const STOP_TIMEOUT_MS = 20_000;
+
 export class Recorder {
   private worker: Worker | null = null;
   private timer: number | null = null;
@@ -23,6 +25,10 @@ export class Recorder {
   onUpload: (s: UploadState) => void = () => {};
   private tick: { pieceMs: number; at: number } | null = null;
   onError: (msg: string) => void = () => {};
+  /** True from a pause or stop until the piece in progress is safely in this browser's storage. */
+  onSaving: (saving: boolean) => void = () => {};
+  private flushes = 0;
+  private handled: Promise<unknown> = Promise.resolve();
 
   constructor(private roomId: string, private dayKey: () => string) {
     this.uploader = new Uploader(roomId);
@@ -34,7 +40,7 @@ export class Recorder {
     if (this.worker) return;
     const worker = new Worker(new URL('./recorder.worker.ts', import.meta.url), { type: 'module' });
     this.worker = worker;
-    worker.onmessage = (e: MessageEvent<RecorderOut>) => this.onMessage(e.data);
+    worker.onmessage = (e: MessageEvent<RecorderOut>) => { this.handled = this.handled.then(() => this.onMessage(e.data)).catch((err) => this.onError(String(err))); };
     const { width = 640, height = 360 } = track.getSettings();
     const send = (m: RecorderIn, t: Transferable[] = []) => worker.postMessage(m, t);
 
@@ -64,7 +70,9 @@ export class Recorder {
 
   /** Recording runs only while the camera is on and you're not on a break. */
   setRunning(running: boolean) {
-    this.worker?.postMessage({ type: 'run', running } satisfies RecorderIn);
+    if (!this.worker) return;
+    this.worker.postMessage({ type: 'run', running } satisfies RecorderIn);
+    if (!running) this.flushing(1);
   }
 
   setBlur(on: boolean) {
@@ -76,18 +84,27 @@ export class Recorder {
     return this.tick ? this.tick.pieceMs + (performance.now() - this.tick.at) : 0;
   }
 
+  private flushing(by: 1 | -1) {
+    this.flushes = Math.max(0, this.flushes + by);
+    this.onSaving(this.flushes > 0);
+  }
+
   async stop() {
     const w = this.worker;
     if (!w) return;
     w.postMessage({ type: 'stop' } satisfies RecorderIn);
+    this.flushing(1);
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
     this.copy?.stop();
     this.copy = null;
     this.video?.pause();
     this.video = null;
-    // Give the worker a moment to hand over the last piece.
-    setTimeout(() => w.terminate(), 3000);
+    // It ends once the last piece is handed over. A worker that never answers is given up on.
+    const giveUp = setTimeout(() => { w.terminate(); this.flushes = 0; this.onSaving(false); }, STOP_TIMEOUT_MS);
+    w.addEventListener('message', (e: MessageEvent<RecorderOut>) => {
+      if (e.data.type === 'stopped') { clearTimeout(giveUp); w.terminate(); }
+    });
     this.worker = null;
   }
 
@@ -98,6 +115,9 @@ export class Recorder {
       this.uploader.kick();
     } else if (m.type === 'tick') {
       this.tick = { pieceMs: m.pieceMs, at: performance.now() };
+    } else if (m.type === 'flushed') {
+      await this.uploader.report(); // so "saving" turns straight into "sending"
+      this.flushing(-1);
     } else if (m.type === 'error') {
       this.onError(m.message);
     }

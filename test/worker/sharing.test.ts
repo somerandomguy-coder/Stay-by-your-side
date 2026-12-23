@@ -138,6 +138,11 @@ describe('sharing with another room', () => {
     expect(await rows(b.roomId, `SELECT * FROM line`)).toEqual([]);
     await record(2, 3); // minute 3 of A is minute 1 of B
     expect(await rows(b.roomId, `SELECT at_ms, text FROM line`)).toEqual([{ at_ms: 30_000, text: '(test) 5s of speech' }]);
+    // A correction reaches the copy too, without making a second one.
+    expect((await api(`/api/rooms/${a.roomId}/lines/${id}`, { method: 'PUT', cookie: a.owner, body: { text: 'fixed' } })).status).toBe(200);
+    await settled(a.roomId);
+    expect(await rows(b.roomId, `SELECT at_ms, text FROM line`)).toEqual([{ at_ms: 30_000, text: 'fixed' }]);
+    expect(await rows(a.roomId, `SELECT * FROM share_line WHERE sent = 0`)).toEqual([]);
     expect((await api(`/api/rooms/${a.roomId}/lines/${id}`, { method: 'DELETE', cookie: a.owner })).status).toBe(200);
     expect(await rows(b.roomId, `SELECT * FROM line`)).toEqual([]);
     await s.close();

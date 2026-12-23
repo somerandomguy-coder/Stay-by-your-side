@@ -153,15 +153,22 @@ app.post('/api/rooms/:id/shares/:target/days/:dayKey', async (c) =>
 app.delete('/api/rooms/:id/shares/:target/days/:dayKey', async (c) =>
   result(c, await stub(c, c.req.param('id')!).takeBack(token(c), c.req.param('target')!, c.req.param('dayKey')!)));
 
+/** Headers only carry plain letters, so the word list comes percent-encoded. */
+const decoded = (v = '') => { try { return decodeURIComponent(v); } catch { return ''; } };
+
 app.post('/api/rooms/:id/speech', async (c) => {
   const len = Number(c.req.header('Content-Length') ?? 0);
   if (len > PIECE_MAX_BYTES) return c.json({ error: 'too_large' }, 413);
   return result(c, await stub(c, c.req.param('id')!).speech({
     token: token(c), dayKey: c.req.header('X-Day-Key') ?? '', atMs: Number(c.req.header('X-At-Ms')),
-    durationMs: Number(c.req.header('X-Duration-Ms')), audio: await c.req.arrayBuffer(),
+    durationMs: Number(c.req.header('X-Duration-Ms')), audio: await c.req.arrayBuffer(), words: decoded(c.req.header('X-Words')),
   }));
 });
 
+app.put('/api/rooms/:id/lines/:lineId', async (c) => {
+  const body = await readJson(c);
+  return result(c, await stub(c, c.req.param('id')!).editLine(token(c), Number(c.req.param('lineId')), body.text));
+});
 app.delete('/api/rooms/:id/lines/:lineId', async (c) =>
   result(c, await stub(c, c.req.param('id')!).deleteLine(token(c), Number(c.req.param('lineId')))));
 

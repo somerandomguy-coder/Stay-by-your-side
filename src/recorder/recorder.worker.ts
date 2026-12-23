@@ -18,6 +18,8 @@ export type RecorderOut =
   | { type: 'ready'; codec: string }
   | { type: 'piece'; id: string; durationMs: number; codec: string; bytes: ArrayBuffer }
   | { type: 'tick'; activeMs: number; framesInPiece: number; pieceMs: number }
+  | { type: 'stopped' }
+  | { type: 'flushed' } // everything recorded before a pause or stop has been handed over
   | { type: 'error'; message: string };
 
 const post = (m: RecorderOut, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(m, transfer);
@@ -79,6 +81,9 @@ self.onmessage = async (e: MessageEvent<RecorderIn>) => {
     }
   } catch (err) {
     post({ type: 'error', message: String((err as Error)?.message ?? err) });
+  } finally {
+    if (m.type === 'stop' || (m.type === 'run' && !m.running)) post({ type: 'flushed' });
+    if (m.type === 'stop') post({ type: 'stopped' });
   }
 };
 

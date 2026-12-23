@@ -44,9 +44,10 @@
         "src/live/LiveTile.tsx",
         "src/camera/blur.ts",
         "worker/budget.ts",
-        "worker/sharing.ts"
+        "worker/sharing.ts",
+        "worker/subtitles.ts"
       ],
-      "sources_hash": "sha256:d237e7a7055a295b"
+      "sources_hash": "sha256:f7848a9e9c395a9d"
     },
     {
       "id": "room-data",
@@ -58,7 +59,7 @@
         "worker/room.ts",
         "worker/sharing.ts"
       ],
-      "sources_hash": "sha256:f10a2cff39d4957d"
+      "sources_hash": "sha256:11424d5c82b437e1"
     },
     {
       "id": "join-and-presence",
@@ -75,7 +76,7 @@
         "src/pages/Home.tsx",
         "worker/crypto.ts"
       ],
-      "sources_hash": "sha256:a98521b40040057d"
+      "sources_hash": "sha256:67c8531ac1dc3b46"
     },
     {
       "id": "recording-upload",
@@ -87,9 +88,10 @@
         "src/recorder/**",
         "worker/room.ts",
         "worker/budget.ts",
-        "shared/limits.ts"
+        "shared/limits.ts",
+        "src/room/Sending.tsx"
       ],
-      "sources_hash": "sha256:bf845b68c96c8328"
+      "sources_hash": "sha256:c656d150ccba9650"
     },
     {
       "id": "locked-playback",
@@ -102,7 +104,7 @@
         "shared/unlock.ts",
         "worker/room.ts"
       ],
-      "sources_hash": "sha256:b802eae902a40ed1"
+      "sources_hash": "sha256:ff5757bf8aaf229e"
     },
     {
       "id": "presence-state",
@@ -115,7 +117,7 @@
         "src/room/Room.tsx",
         "src/breaks/BreakScene.tsx"
       ],
-      "sources_hash": "sha256:5825e9ecd5c330bd"
+      "sources_hash": "sha256:b496cd9a91962586"
     },
     {
       "id": "study-day-state",
@@ -128,7 +130,7 @@
         "shared/retention.ts",
         "shared/day.ts"
       ],
-      "sources_hash": "sha256:5b2260d89b05f115"
+      "sources_hash": "sha256:5c20ff5b7777626a"
     },
     {
       "id": "default-tiles",
@@ -140,7 +142,7 @@
         "shared/tiles.ts",
         "src/room/Room.tsx"
       ],
-      "sources_hash": "sha256:2d858a9b3a506669"
+      "sources_hash": "sha256:38da033b30d5c769"
     },
     {
       "id": "daily-cleanup",
@@ -152,7 +154,7 @@
         "worker/room.ts",
         "shared/retention.ts"
       ],
-      "sources_hash": "sha256:5ee8129c61e450b6"
+      "sources_hash": "sha256:07278e14aaebb13d"
     },
     {
       "id": "roles",
@@ -167,9 +169,10 @@
         "src/room/Company.tsx",
         "src/timelapse.ts",
         "src/thumbnail.ts",
-        "src/room/ShareRooms.tsx"
+        "src/room/ShareRooms.tsx",
+        "src/room/Lines.tsx"
       ],
-      "sources_hash": "sha256:c904d7e1e4a32873"
+      "sources_hash": "sha256:98d66c012a579847"
     },
     {
       "id": "share-with-rooms",
@@ -181,7 +184,7 @@
         "worker/sharing.ts",
         "src/room/ShareRooms.tsx"
       ],
-      "sources_hash": "sha256:c2e738c7827c0594"
+      "sources_hash": "sha256:d7914dede03b2dc1"
     }
   ]
 }

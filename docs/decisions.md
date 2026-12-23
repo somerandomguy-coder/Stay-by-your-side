@@ -54,6 +54,14 @@ The rooms copy between themselves on the server. The browser only fetches a one-
 
 A copy sent later in the day takes the next free "today" rank, since ranks already handed out never change. Deleting in the room you studied in removes every copy; deleting in a room that received a copy removes it only there.
 
+## Why subtitles are filtered
+
+Whisper learned from online video. Given noise, it writes what such videos usually say: on 2026-12-23, typing and a fan's hum both came back as "Hãy subscribe cho kênh La La School…", with high confidence. Its "nobody spoke" score is always 0 on Workers AI, so it can't be used.
+
+Three filters, in order: the browser sends a clip only if part of it repeats like a voice does (a pitch between 70 and 400 Hz); Whisper's own speech filter (`vad_filter`) runs before transcribing; and known made-up lines are dropped. In that test the speech filter alone stopped all five kinds of noise and kept all four spoken samples (English and Chinese; no Vietnamese voice was available).
+
+Your own word list is sent as a hint with each clip, which turned "Hano" into "Hono". It lives in the browser, not on the server, so it works across rooms without telling any room about the others. Retraining a model waits until real speech has been measured: a custom model can't run on the current free setup.
+
 ## Smaller choices
 
 - **Blur covers the whole picture.** It shrinks each frame to 32 pixels wide and stretches it back. That works in every browser and can't miss a face the way detection can. It happens in the browser before recording or sending, and until the blurred copy is ready nothing is shown or sent.

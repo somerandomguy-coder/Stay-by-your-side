@@ -5,7 +5,8 @@ import { SPEECH_MAX_CLIP_MS } from '../../shared/limits';
 const RATE = 16_000;
 const THRESHOLD = 0.012; // RMS level that counts as speech
 const END_SILENCE_MS = 900;
-const MIN_SPEECH_MS = 500;
+const MIN_VOICE_MS = 200; // how much of a clip must sound like a voice, not just be loud
+const KEEP_SILENCE_MS = 300;
 
 export interface Clip { wav: ArrayBuffer; durationMs: number; startedAt: number }
 
@@ -15,7 +16,9 @@ export class SpeechDetector {
   private src: MediaStreamAudioSourceNode | null = null;
   private chunks: Float32Array[] = [];
   private speaking = false;
-  private speechMs = 0;
+  private clipMs = 0;
+  private voiceMs = 0;
+  private before: Float32Array | null = null; // the moment before it got loud, so a word's start isn't cut off
   private silenceMs = 0;
   private startedAt = 0;
   onClip: (c: Clip) => void = () => {};
@@ -34,12 +37,22 @@ export class SpeechDetector {
       let sum = 0;
       for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
       const loud = Math.sqrt(sum / data.length) > THRESHOLD;
-      if (loud && !this.speaking) { this.speaking = true; this.startedAt = Date.now() - ms; this.chunks = []; this.speechMs = 0; this.silenceMs = 0; this.onLevel(true); }
+      const chunk = downsample(data, inRate, RATE);
+      if (loud && !this.speaking) {
+        this.speaking = true;
+        this.chunks = this.before ? [this.before] : [];
+        this.clipMs = this.before ? ms : 0;
+        this.startedAt = Date.now() - ms - this.clipMs;
+        this.voiceMs = this.silenceMs = 0;
+        this.onLevel(true);
+      }
+      this.before = chunk;
       if (!this.speaking) return;
-      this.chunks.push(downsample(data, inRate, RATE));
-      this.speechMs += ms;
+      this.chunks.push(chunk);
+      this.clipMs += ms;
+      if (loud && soundsLikeVoice(chunk, RATE)) this.voiceMs += ms;
       this.silenceMs = loud ? 0 : this.silenceMs + ms;
-      if (this.silenceMs >= END_SILENCE_MS || this.speechMs >= SPEECH_MAX_CLIP_MS - 200) this.finish();
+      if (this.silenceMs >= END_SILENCE_MS || this.clipMs >= SPEECH_MAX_CLIP_MS - 200) this.finish();
     };
     this.src.connect(this.node);
     this.node.connect(this.ctx.destination); // needed for onaudioprocess to fire; output stays silent
@@ -48,11 +61,14 @@ export class SpeechDetector {
   private finish() {
     this.speaking = false;
     this.onLevel(false);
-    const voiced = this.speechMs - this.silenceMs;
-    const chunks = this.chunks;
+    const extra = Math.max(0, this.silenceMs - KEEP_SILENCE_MS);
+    const pcm = concat(this.chunks);
     this.chunks = [];
-    if (voiced < MIN_SPEECH_MS) return;
-    const pcm = concat(chunks);
+    if (this.voiceMs < MIN_VOICE_MS) return; // typing, a chair, a cough
+    this.send(pcm.subarray(0, pcm.length - Math.floor((extra / 1000) * RATE)));
+  }
+
+  private send(pcm: Float32Array) {
     this.onClip({ wav: encodeWav(pcm, RATE), durationMs: Math.round((pcm.length / RATE) * 1000), startedAt: this.startedAt });
   }
 
@@ -63,6 +79,24 @@ export class SpeechDetector {
     void this.ctx?.close();
     this.ctx = null;
   }
+}
+
+/**
+ * Voices repeat themselves 70 to 400 times a second (their pitch); typing, taps and rustling don't.
+ * A steady hum does too, so the server's own speech filter still has a job.
+ */
+export function soundsLikeVoice(raw: Float32Array, rate: number) {
+  const x = raw.map((v, i) => v - 0.7 * (raw[i - 1] ?? v)); // take out rumble, which would look like a slow repeat
+  const from = Math.floor(rate / 400), to = Math.ceil(rate / 70);
+  const n = x.length - to;
+  if (n <= 0) return false;
+  let best = 0;
+  for (let lag = from; lag <= to; lag++) {
+    let same = 0, a = 0, b = 0;
+    for (let i = 0; i < n; i++) { same += x[i] * x[i + lag]; a += x[i] * x[i]; b += x[i + lag] * x[i + lag]; }
+    best = Math.max(best, same / (Math.sqrt(a * b) || 1));
+  }
+  return best > 0.35;
 }
 
 function downsample(data: Float32Array, from: number, to: number) {

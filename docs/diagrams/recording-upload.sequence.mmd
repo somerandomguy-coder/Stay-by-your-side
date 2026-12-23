@@ -19,6 +19,7 @@ sequenceDiagram
     alt 60 s of active time, or a break or stop
         K->>Q: Finished MP4 piece {id, dayKey, duration}
     end
+    Note over C,Q: Closing the tab before this point loses the current minute, so the page asks first
     Q->>P: kick
     loop oldest piece first
         P->>W: PUT /pieces/:id (X-Day-Key, X-Duration-Ms, X-Codec)
@@ -40,3 +41,4 @@ sequenceDiagram
             P->>P: retry with backoff up to 60 s
         end
     end
+    Note over Q,P: After Stop the page shows what is left to send, then "You can close this tab". Queued pieces survive closing.

@@ -3,7 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { addDays, dayKey, isValidTimezone, nextDayStart } from '../shared/day';
 import {
-  BREAK_STATUSES, CODECS, DAY_MAX_RECORDED_MS, LANGUAGES, LIVE_BYTES_PER_MS, LIVE_METER_MS, LOOKAHEAD_MS, MAX_LIVE, MIN_DAY_MS, PIECE_MAX_BYTES, PIECE_MAX_MS,
+  BREAK_STATUSES, CODECS, DAY_MAX_RECORDED_MS, LANGUAGES, LINE_MAX_CHARS, LIVE_BYTES_PER_MS, LIVE_METER_MS, LOOKAHEAD_MS, MAX_LIVE, MIN_DAY_MS, PIECE_MAX_BYTES, PIECE_MAX_MS,
   PIN_LOCK_MS, PIN_MAX_TRIES, RECONNECT_GRACE_MS, RECORDED_SLACK_MS, SESSION_IDLE_MS, SPEECH_MAX_CLIP_MS,
   RETENTION_DAYS, SPEECH_MAX_MS_PER_DAY, type BreakStatus, type Codec, type Language,
 } from '../shared/limits';
@@ -14,6 +14,7 @@ import { daysToDelete, isRoomIdle, nextRank } from '../shared/retention';
 import { applyViews, defaultTiles, type Tile } from '../shared/tiles';
 import { releasePieces, unlockedMs } from '../shared/unlock';
 import type { Budget } from './budget';
+import { parseWords, promptOf, toSubtitle, type Transcript, type Words } from './subtitles';
 import { Sharing, SHARING_SCHEMA, type NewPiece, type SharedLine, type SharedPiece } from './sharing';
 import { hashSecret, randomHex, randomToken, sha256Hex, verifySecret } from './crypto';
 
@@ -839,7 +840,7 @@ export class Room extends DurableObject<Env> {
 
   // ---------- subtitles ----------
 
-  async speech(input: { token: string | null; dayKey: string; atMs: number; durationMs: number; audio: ArrayBuffer }) {
+  async speech(input: { token: string | null; dayKey: string; atMs: number; durationMs: number; audio: ArrayBuffer; words?: string }) {
     const a = await this.auth(input.token);
     if (!a) return fail('unauthorized');
     if (!(input.durationMs > 0 && input.durationMs <= SPEECH_MAX_CLIP_MS + 1000) || !(input.atMs >= 0)) return fail('bad_request');
@@ -849,23 +850,26 @@ export class Room extends DurableObject<Env> {
     if (day.speech_ms + input.durationMs > SPEECH_MAX_MS_PER_DAY) return fail('limit');
     if (!(await this.budget().reserveSpeech(input.durationMs))) return fail('budget');
     const language = (a.member.language ?? this.room()!.language) as Language;
-    const text = (await this.transcribe(input.audio, language, input.durationMs)).trim();
+    const words = parseWords(input.words ?? '');
+    const text = toSubtitle(await this.transcribe(input.audio, language, input.durationMs, words), words).slice(0, LINE_MAX_CHARS);
     // The audio is never stored: only the text survives this call.
     this.sql.exec(`UPDATE study_day SET speech_ms = speech_ms + ? WHERE member_id = ? AND day_key = ?`, input.durationMs, a.member.id, input.dayKey);
     if (!text) return { ok: true as const, line: null };
     const row = this.one<{ id: number }>(`INSERT INTO line (member_id, day_key, at_ms, text) VALUES (?, ?, ?, ?) RETURNING id`,
-      a.member.id, input.dayKey, Math.round(input.atMs), text.slice(0, 500));
+      a.member.id, input.dayKey, Math.round(input.atMs), text);
     this.sharing.lineStored(a.member.id, row!.id, input.dayKey);
     return { ok: true as const, line: { id: row!.id, atMs: Math.round(input.atMs), text } };
   }
 
-  private async transcribe(audio: ArrayBuffer, language: Language, durationMs: number) {
-    if (this.env.FAKE_AI === '1') return `(test) ${Math.round(durationMs / 1000)}s of speech`;
+  private async transcribe(audio: ArrayBuffer, language: Language, durationMs: number, words: Words): Promise<Transcript> {
+    if (this.env.FAKE_AI === '1') return { text: `(test) ${Math.round(durationMs / 1000)}s of speech` };
     let bin = '';
     const bytes = new Uint8Array(audio);
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    const out = (await this.env.AI.run('@cf/openai/whisper-large-v3-turbo' as never, { audio: btoa(bin), language } as never)) as { text?: string };
-    return out?.text ?? '';
+    // The filter matters most: without it, typing or a fan becomes "subscribe to the channel".
+    return ((await this.env.AI.run('@cf/openai/whisper-large-v3-turbo' as never, {
+      audio: btoa(bin), language, vad_filter: true, condition_on_previous_text: false, initial_prompt: promptOf(words),
+    } as never)) ?? {}) as Transcript;
   }
 
   async myLines(token: string | null, day: string) {
@@ -874,6 +878,17 @@ export class Room extends DurableObject<Env> {
     return { ok: true as const, lines: this.all<{ id: number; at_ms: number; text: string }>(
       `SELECT id, at_ms, text FROM line WHERE member_id = ? AND day_key = ? ORDER BY at_ms`, a.member.id, day)
       .map((l) => ({ id: l.id, atMs: l.at_ms, text: l.text })) };
+  }
+
+  async editLine(token: string | null, lineId: number, text: unknown) {
+    const a = await this.auth(token);
+    if (!a) return fail('unauthorized');
+    if (typeof text !== 'string' || !text.trim() || text.trim().length > LINE_MAX_CHARS) return fail('bad_request');
+    const line = this.one<{ member_id: string }>(`SELECT member_id FROM line WHERE id = ?`, lineId);
+    if (!line || line.member_id !== a.member.id) return fail('forbidden');
+    this.sql.exec(`UPDATE line SET text = ? WHERE id = ?`, text.trim(), lineId);
+    this.sharing.lineEdited(lineId);
+    return { ok: true as const, text: text.trim() };
   }
 
   async deleteLine(token: string | null, lineId: number) {

@@ -56,7 +56,7 @@ You can't upload a video, and you can't skip ahead in one. The only way to see h
 - Pausing starts a break: live friends see a break card with your name, a timer and a status (☕ 🍜 🚶 😴). Breaks are cut from the recording.
 - The mic is off by default, and it also works when you're alone, so you can leave a message for whoever reaches that moment.
 - Recordings never contain audio. Words spoken with the mic on become subtitles, after a visible "subtitles are being saved" notice. A line stays until the next one, for up to 30 seconds.
-- You can delete your own recordings and subtitle lines at any time.
+- You can delete your own recordings, and correct or delete your subtitle lines, at any time.
 
 - You can blur your whole picture. It is blurred before anything is recorded or sent, so the clear picture never leaves your device.
 
@@ -208,6 +208,7 @@ R2 keys: `rooms/{roomId}/{memberId}/{dayKey}/{pieceId}.mp4`
 | `GET /api/rooms/:id/reels/:memberId/:dayKey/next?from=` | Details and subtitles for unlocked pieces |
 | `GET /api/rooms/:id/pieces/:pieceId` | Video bytes, after the unlock check |
 | `POST /api/rooms/:id/speech` | One speech clip in, one subtitle line saved, audio discarded |
+| `PUT /api/rooms/:id/lines/:lineId` | Correct one of your subtitle lines, also in rooms it was shared with |
 | `DELETE /api/rooms/:id/reels/:memberId/:dayKey` | Delete your own recording |
 | `/api/rooms/:id/live/*` | Checked pass-through to the SFU |
 | `/api/rooms/:id/admin/*` | Reset PIN, remove person, delete room |
@@ -352,6 +353,13 @@ Bugs found while reviewing the code:
 - [x] Send the part of today recorded before turning it on.
 - [x] Take a copy back, and delete every copy together with the recording.
 - [x] Copies wait when storage is full, and stop when you leave the other room.
+
+### Step 11: Better subtitles, and knowing when it's safe to close
+
+- [x] Noise no longer turns into made-up lines.
+- [x] Correct a subtitle line, and keep a list of your own words.
+- [x] After Stop, see what is still being sent, and get asked before closing too early.
+- [ ] Measure Vietnamese accuracy with a real voice before trying another model.
 
 ### Motion-aware recording *(research until 2026-12-23, build nothing before then)*
 

@@ -75,7 +75,7 @@ const en = {
   deleteRoom: 'Delete room',
   confirmDeleteRoom: 'Delete this room and every recording in it?',
   demoMode: 'Public demo room',
-  uploading: '{n} pieces waiting to upload',
+  uploading: 'Sending your video ({n} to go).',
   storageFull: 'Storage is full: recording is saved here and will upload when there is room',
   offline: 'Offline: recording is saved here and will upload later',
   firefoxWarning: 'In Firefox, recording may stop while this tab is hidden. Chrome or Edge work best.',
@@ -114,6 +114,16 @@ const en = {
   selfInGrid: 'Show me beside my friends',
   selfFloat: 'Show me small in a corner',
   moveSelf: 'Drag to another corner, or use the arrow keys',
+  savingLast: 'Saving the last part of your video.',
+  sendLater: 'Saved on this device, and sent when you open this room again ({n} waiting).',
+  writingLines: 'Writing your subtitles.',
+  keepOpen: 'Keep this tab open.',
+  allSent: 'Everything is sent. You can close this tab.',
+  edit: 'Edit',
+  save: 'Save',
+  cancel: 'Cancel',
+  wordsTitle: 'Words it should know',
+  wordsHelp: 'Names and terms you use, one per line. If it keeps hearing something wrong, write what it hears = what you mean. This applies to what you say from now on, in every room you open in this browser.',
 };
 
 type Strings = typeof en;
@@ -192,7 +202,7 @@ const vi: Strings = {
   deleteRoom: 'Xoá phòng',
   confirmDeleteRoom: 'Xoá phòng này và mọi video trong đó?',
   demoMode: 'Phòng demo công khai',
-  uploading: '{n} đoạn đang chờ tải lên',
+  uploading: 'Đang gửi video: còn {n} đoạn.',
   storageFull: 'Hết dung lượng: video được lưu ở đây và sẽ tải lên khi có chỗ',
   offline: 'Mất mạng: video được lưu ở đây và sẽ tải lên sau',
   firefoxWarning: 'Trên Firefox, việc ghi hình có thể dừng khi tab bị ẩn. Nên dùng Chrome hoặc Edge.',
@@ -231,6 +241,16 @@ const vi: Strings = {
   selfInGrid: 'Xếp tôi cạnh bạn bè',
   selfFloat: 'Thu nhỏ tôi vào góc',
   moveSelf: 'Kéo sang góc khác, hoặc dùng phím mũi tên',
+  savingLast: 'Đang lưu đoạn video cuối.',
+  sendLater: 'Đã lưu trên máy này: {n} đoạn sẽ được gửi khi bạn mở lại phòng.',
+  writingLines: 'Đang viết phụ đề.',
+  keepOpen: 'Đừng đóng tab này nhé.',
+  allSent: 'Đã gửi xong hết. Bạn có thể đóng tab này.',
+  edit: 'Sửa',
+  save: 'Lưu',
+  cancel: 'Huỷ',
+  wordsTitle: 'Từ riêng của tôi',
+  wordsHelp: 'Tên riêng và thuật ngữ bạn hay dùng, mỗi dòng một từ. Nếu app cứ nghe sai, hãy viết: từ nghe sai = từ đúng. Áp dụng cho những gì bạn nói từ bây giờ, ở mọi phòng bạn mở trên trình duyệt này.',
 };
 
 const zh: Strings = {
@@ -307,7 +327,7 @@ const zh: Strings = {
   deleteRoom: '删除房间',
   confirmDeleteRoom: '删除这个房间和其中的所有录像？',
   demoMode: '公开演示房间',
-  uploading: '{n} 段等待上传',
+  uploading: '正在发送录像：还剩 {n} 段。',
   storageFull: '存储空间已满：录像已保存在本机，有空间时会上传',
   offline: '离线：录像已保存在本机，稍后上传',
   firefoxWarning: '在 Firefox 中，标签页隐藏时录制可能会停止。建议使用 Chrome 或 Edge。',
@@ -346,6 +366,16 @@ const zh: Strings = {
   selfInGrid: '把我放在朋友旁边',
   selfFloat: '把我缩小到角落',
   moveSelf: '拖到其他角落，或使用方向键',
+  savingLast: '正在保存最后一段录像。',
+  sendLater: '已保存在本机：再次打开房间时会发送 {n} 段。',
+  writingLines: '正在生成字幕。',
+  keepOpen: '请不要关闭此标签页。',
+  allSent: '全部发送完成，可以关闭此标签页了。',
+  edit: '编辑',
+  save: '保存',
+  cancel: '取消',
+  wordsTitle: '我的常用词',
+  wordsHelp: '你常用的名字和术语，每行一个。如果总是听错，请写：听错的词 = 正确的词。从现在起对你在此浏览器中打开的所有房间生效。',
 };
 
 export const STRINGS: Record<Language, Strings> = { en, vi, zh };
