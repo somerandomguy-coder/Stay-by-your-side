@@ -14,9 +14,9 @@ import type { UploadState } from '../recorder/queue';
 import { SpeechDetector } from '../speech/speech';
 import { makeTimelapse } from '../timelapse';
 import { drawThumbnail } from '../thumbnail';
-import { FullBar, LanguageSelect, LookPicker, roomLink, ThemeSelect, TodayBar, type BarProps, type Panel } from './Bars';
+import { FullBar, LanguageSelect, LookPicker, roomLink, TablePicker, ThemeSelect, TodayBar, type BarProps, type Panel } from './Bars';
 import { CompanyList, CompanyNote } from './Company';
-import { savedLook, saveLook, type Look } from './layout';
+import { savedLook, savedTable, saveLook, saveTable, type Look } from './layout';
 import { Lines, myWords } from './Lines';
 import { isWorking, SendingNote, useLeaveWarning, workText, type Work } from './Sending';
 import { ShareRooms } from './ShareRooms';
@@ -51,6 +51,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
   const [tracks, setTracks] = useState<{ video?: import('../../shared/protocol').TrackRef; audio?: import('../../shared/protocol').TrackRef }>({});
   const [panel, setPanel] = useState<Panel>('none');
   const [look, setLook] = useState<Look>(savedLook);
+  const [table, setTable] = useState(savedTable);
   const [selfInGrid, setSelfInGrid] = useState(localStorage.getItem('sbys-self-in-grid') === '1');
 
   const stateRef = useRef<RoomState | null>(null);
@@ -297,6 +298,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
           {micOn && recordingNow && <span className="badge notice">🎤 {t('subtitlesSaved')}</span>}
           {(studying || !stopped) && workText(work, t) && <span className="badge muted">{workText(work, t)}</span>}
         </div>
+        {look === 'table' && <TablePicker table={table} t={t} onChange={(next) => { saveTable(next); setTable(next); }} />}
         <LookPicker look={look} t={t} onChange={(next) => { saveLook(next); setLook(next); }} />
         {!full && <><ThemeSelect t={t} /><LanguageSelect lang={lang} onChange={changeLang} t={t} /></>}
       </header>
@@ -308,7 +310,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
         {noCamera && <div className="warning">{t('noCamera')}</div>}
       </div>
 
-      <Stage roomId={room.id} look={look} people={people} t={t} center={look === 'table' ? timer : undefined} />
+      <Stage roomId={room.id} look={look} tableStyle={table} people={people} t={t} center={look === 'table' ? timer : undefined} />
 
       {full
         ? <FullBar {...bar} lang={lang} changeLang={changeLang}

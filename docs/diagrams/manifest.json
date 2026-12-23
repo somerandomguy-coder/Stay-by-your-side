@@ -24,6 +24,8 @@
     "src/room/layout.ts",
     "src/room/Stage.tsx",
     "src/room/TableScene.tsx",
+    "src/room/TablePhoto.tsx",
+    "src/table/**",
     "src/theme.ts",
     "worker/env.d.ts",
     ".github/**"
@@ -118,7 +120,7 @@
         "src/room/Room.tsx",
         "src/breaks/BreakScene.tsx"
       ],
-      "sources_hash": "sha256:2809013f1264bb85"
+      "sources_hash": "sha256:2d4de1f6851de9c2"
     },
     {
       "id": "study-day-state",
@@ -143,7 +145,7 @@
         "shared/tiles.ts",
         "src/room/Room.tsx"
       ],
-      "sources_hash": "sha256:76ee93c7450d5189"
+      "sources_hash": "sha256:e4b51c63e5f16270"
     },
     {
       "id": "daily-cleanup",
@@ -173,7 +175,7 @@
         "src/room/ShareRooms.tsx",
         "src/room/Lines.tsx"
       ],
-      "sources_hash": "sha256:c763ce0bf607e748"
+      "sources_hash": "sha256:061c842486c7bc55"
     },
     {
       "id": "share-with-rooms",

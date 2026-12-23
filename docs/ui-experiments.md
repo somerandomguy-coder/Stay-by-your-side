@@ -15,14 +15,23 @@ Written 2026-12-22. Status: decided on 2026-12-23. Original, Like Meet and Study
 
 The deleted code is in git, at commit `2d35d3a`. The rest of this page is the original plan, kept as a record.
 
-## The table
+## The tables
 
-The first table was a plain oval, which looked bare. Now it's a drawn ring of wood around a patterned floor, seen from a little above, with the study timer in the opening ([TableScene.tsx](../src/room/TableScene.tsx)).
+Study table has five tables to sit at, on round buttons at the top. Everyone picks their own, and it's remembered on their device.
 
-- Everyone has a colour. Their tile's border, notebook and light share it, and you're always gold.
-- The light is bright for someone who's here and soft for a recording. On a break it goes out and the notebook closes.
-- Each theme has its own table: wood, moonlit violet, rose, hand-drawn or neon.
-- It's one still drawing, so it adds no work while you study.
+| Table | What it is |
+|---|---|
+| Rainy café (default) | A round oak table under string lights, with books, candles and a sleeping cat |
+| Morning meeting | A walnut and brass ring with blue chairs, plants and morning sun |
+| Palace courtyard | Carved stone with a gold ring, a small table each, lanterns and plum blossom |
+| Among the stars | A glass table in space, where everyone has a flame in their own colour |
+| Drawn | A flat drawing in the colours of your theme ([TableScene.tsx](../src/room/TableScene.tsx)) |
+
+- **Everyone has a colour.** Their tile's border, notebook and lamp share it, and you're always gold. The lamp is bright for someone who's here, soft for a recording, and out on a break, when their notebook closes too.
+- **The first four are 3D, but only one still picture.** [src/table](../src/table) builds the scene in code, with no downloaded models, and averages up to 28 exposures with the light moved a little each time, which gives soft shadows. It takes 1 to 5 seconds in a background thread on a fast PC, then the graphics card is let go. It's made again when someone comes, goes or takes a break, or when the window changes.
+- **The 3D library loads only when a 3D table is opened** (about 630 kB before compression).
+- **When 3D isn't possible,** the drawn table stays: no graphics card, an old browser, or two tries that each hang for 20 seconds. One hang was seen in testing and never again in over 100 tries, so its cause is unknown.
+- **Not measured yet:** a slow laptop or a real phone. After 4 seconds of exposures it stops early, with slightly grainier shadows.
 
 ## The plan
 

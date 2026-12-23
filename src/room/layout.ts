@@ -13,6 +13,15 @@ export function savedLook(): Look {
 }
 export const saveLook = (look: Look) => localStorage.setItem(STORE, look);
 
+/** The tables in Study table. All but the drawn one are 3D scenes from src/table. */
+export const TABLES = { cafe: 'tableCafe', meeting: 'tableMeeting', courtyard: 'tableCourtyard', stars: 'tableStars', drawn: 'tableDrawn' } as const satisfies Record<string, Key>;
+export type TableStyle = keyof typeof TABLES;
+export function savedTable(): TableStyle {
+  const saved = localStorage.getItem('sbys-table');
+  return saved && Object.hasOwn(TABLES, saved) ? (saved as TableStyle) : 'cafe';
+}
+export const saveTable = (table: TableStyle) => localStorage.setItem('sbys-table', table);
+
 export interface Rect { x: number; y: number; w: number }
 export const tall = (w: number) => (w * 9) / 16;
 const GAP = 12;

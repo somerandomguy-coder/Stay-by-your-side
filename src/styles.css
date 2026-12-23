@@ -159,6 +159,22 @@ select, input, textarea { padding: 8px 10px; border-radius: var(--radius-button)
 /* Study table */
 .look-table { --t-top-light: #cf9a60; --t-top: #a86f3c; --t-top-deep: #7d4c26; --t-edge: #7a4824; --t-edge-deep: #472712; --t-inlay: #f0cf85;
   --t-rug: #3d8370; --t-rug-deep: #1f4d41; --t-mark: #f0d9a0; --t-floor: color-mix(in srgb, #c9a877 34%, var(--bg)); --t-floor-line: color-mix(in srgb, #a27a43 45%, var(--bg)); --t-ink: #fff; }
+/* The 3D tables fill the window, behind the buttons */
+.look-table { isolation: isolate; }
+.table-photo { position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .5s ease; }
+.table-photo:not([data-shown='']) { opacity: 1; }
+.look-table:has(.stage.photo) :is(.bar-info h1, .tables span) { padding: 4px 12px; border-radius: 999px; background: var(--card); }
+.stage.photo .stage-center { color: #fff; }
+.look-table .stage.photo .stage-center .study-timer { text-shadow: 0 2px 8px #000c, 0 0 2px #000; padding: 14px 34px; background: radial-gradient(closest-side, #000a, #0006 55%, #0000); }
+.tables { display: flex; gap: 6px; align-items: center; font-size: 14px; }
+.tables button { width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 2px solid var(--card); box-shadow: 0 0 0 1px var(--line); }
+.tables button[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--accent); }
+.table-cafe { background: radial-gradient(circle at 50% 50%, #1f4a40 0 22%, #f1dfb4 23% 27%, #b06a35 28% 55%, #6e2430 57%); }
+.table-meeting { background: radial-gradient(circle at 50% 50%, #23405c 0 25%, #e8c072 26% 30%, #9a6236 31% 58%, #3f6fb0 60% 74%, #d9cfbf 76%); }
+.table-courtyard { background: radial-gradient(circle at 50% 50%, #a79c92 0 26%, #f0b84e 28% 37%, #8a7f7c 39% 68%, #e79ab4 72%); }
+.table-stars { background: radial-gradient(circle at 50% 50%, #ffdf9e 0 7%, #14184a 9% 26%, #ffdf9e 27% 31%, #3246b8 32% 56%, #a883ee 58% 62%, #090b22 64%); }
+.table-drawn { background: radial-gradient(circle at 50% 50%, var(--t-rug, #3d8370) 0 28%, var(--t-top, #a86f3c) 30% 66%, var(--bg) 68%); }
+@media (max-width: 760px) { .tables span { display: none; } .tables button { width: 30px; height: 30px; } .look-table .room-header { gap: 8px; } }
 .table-scene { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .table-scene :is(.t-floor-lines, .t-mark, .t-grain, .t-seam, .t-inlay, .t-shine) { fill: none; vector-effect: non-scaling-stroke; }
 .t-floor-lines { stroke: var(--t-floor-line); stroke-width: 2; }

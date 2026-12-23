@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BREAK_EMOJI, BREAK_STATUSES, type BreakStatus, type Language } from '../../shared/limits';
 import { LANGUAGE_NAMES, type translator } from '../i18n';
 import { savedTheme, setTheme, THEMES, type Theme } from '../theme';
-import { LOOKS, type Look } from './layout';
+import { LOOKS, TABLES, type Look, type TableStyle } from './layout';
 
 export type Panel = 'none' | 'add' | 'mine' | 'settings';
 type T = ReturnType<typeof translator>['t'];
@@ -113,6 +113,16 @@ export function LookPicker({ look, onChange, t }: { look: Look; onChange: (l: Lo
       {(Object.keys(LOOKS) as Look[]).map((k) => (
         <button key={k} aria-pressed={k === look} title={t(LOOKS[k])} onClick={() => onChange(k)}><Icon name={k} /><span>{t(LOOKS[k])}</span></button>
       ))}
+    </div>
+  );
+}
+
+/** The tables to sit at, as little pictures. */
+export function TablePicker({ table, onChange, t }: { table: TableStyle; onChange: (s: TableStyle) => void; t: T }) {
+  return (
+    <div className="tables" role="group" aria-label={t('table')}>
+      {(Object.keys(TABLES) as TableStyle[]).map((k) => <button key={k} className={`table-${k}`} aria-pressed={k === table} aria-label={t(TABLES[k])} title={t(TABLES[k])} onClick={() => onChange(k)} />)}
+      <span>{t(TABLES[table])}</span>
     </div>
   );
 }

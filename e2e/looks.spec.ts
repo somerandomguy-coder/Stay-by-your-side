@@ -102,11 +102,30 @@ test('looks and themes switch in place', async ({ browser }) => {
   expect(await same()).toBe(2);
   expect((await an.locator('.seat-me').boundingBox())!.y).toBeGreaterThan((await seat.boundingBox())!.y);
   await expect(an.locator('.stage-center .study-timer')).toBeVisible();
+  const pick = (name: string) => an.getByRole('group', { name: 'Table', exact: true }).getByRole('button', { name }).click();
+  await pick('Drawn');
+  await expect(an.locator('.table-photo')).toHaveCount(0);
   await expect(an.locator('.t-place')).toHaveCount(2); // a place at the table for each of you
+  // The 3D tables need a graphics card. Without one (as on GitHub's computers) the drawn table stays.
+  const card = await an.evaluate(() => !!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }));
+  for (const [name, id] of [['Rainy café', 'cafe'], ['Morning meeting', 'meeting'], ['Palace courtyard', 'courtyard'], ['Among the stars', 'stars']]) {
+    await pick(name);
+    if (!card) { await expect(an.locator('.table-scene')).toBeVisible(); continue; }
+    await expect(an.locator('.table-photo')).toHaveAttribute('data-shown', id, { timeout: 60_000 });
+    await expect(an.locator('.table-scene')).toHaveCount(0);
+    const colours = await an.locator('.table-photo').evaluate((c: HTMLCanvasElement) => { // a real picture, not one flat colour
+      const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data, seen = new Set<number>();
+      for (let i = 0; i < d.length; i += 4004) seen.add(((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4));
+      return seen.size;
+    });
+    expect(colours, name).toBeGreaterThan(40);
+  }
+  expect(await same()).toBe(2);
 
   await an.reload(); // both choices are remembered
   await expect(an.locator('html')).toHaveAttribute('data-theme', 'rose-pine');
   await expect(an.locator('.look-table')).toBeVisible();
+  await expect(an.getByRole('button', { name: 'Among the stars' })).toHaveAttribute('aria-pressed', 'true'); // and so is your table
 
   // Someone who last used a layout that's gone gets the original one.
   await expect(an.getByRole('group', { name: 'Look' }).getByRole('button')).toHaveText(['Original', 'Like Meet', 'Study table']);

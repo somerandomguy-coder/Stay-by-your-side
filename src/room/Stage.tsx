@@ -2,18 +2,19 @@
 // What you move is only for you, and is remembered on this device.
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import type { translator } from '../i18n';
+import { TablePhoto } from './TablePhoto';
 import { COLOURS, TableScene, type Light, type Place } from './TableScene';
-import { coloursFor, gridRects, inOrder, placeFor, tableFor, tableRects, tall, useSize, zoomRects, type Look, type Rect } from './layout';
+import { coloursFor, gridRects, inOrder, placeFor, tableFor, tableRects, tall, useSize, zoomRects, type Look, type Rect, type TableStyle } from './layout';
 
 export const ME = 'me';
 export interface Person { id: string; name: string; node: ReactNode; loose?: boolean; light?: Light } // loose: places itself (you, in a corner)
 
-interface Props { roomId: string; look: Look; people: Person[]; center?: ReactNode; t: ReturnType<typeof translator>['t'] }
+interface Props { roomId: string; look: Look; tableStyle: TableStyle; people: Person[]; center?: ReactNode; t: ReturnType<typeof translator>['t'] }
 
 const read = <V,>(key: string, none: V): V => { try { return JSON.parse(localStorage.getItem(key) ?? '') ?? none; } catch { return none; } };
 const PAD = 14;
 
-export function Stage({ roomId, look, people, center, t }: Props) {
+export function Stage({ roomId, look, tableStyle, people, center, t }: Props) {
   const [el, setEl] = useState<HTMLElement | null>(null);
   const placed = look !== 'today';
   const size = useSize(el, placed);
@@ -101,6 +102,7 @@ export function Stage({ roomId, look, people, center, t }: Props) {
 
   // Places are on the table, in front of each tile, so they don't follow a tile being dragged.
   const table = look === 'table' && rects.size ? tableFor([...rects.values()], w, h) : null;
+  const [photo, setPhoto] = useState(false); // the 3D table is on screen
   const kept = useRef(new Map<string, number>());
   const colours = coloursFor(ids, ME, COLOURS.length, kept.current);
   useEffect(() => { for (const [id, c] of colours) kept.current.set(id, c); });
@@ -110,8 +112,10 @@ export function Stage({ roomId, look, people, center, t }: Props) {
   });
 
   return (
-    <main ref={setEl} className={placed ? 'stage' : 'grid'}>
-      {table && <TableScene table={{ ...table, cx: table.cx + PAD, cy: table.cy + PAD }} places={places} w={size.w} h={size.h} />}
+    <main ref={setEl} className={placed ? `stage ${photo ? 'photo' : ''}` : 'grid'}>
+      {table && el && tableStyle !== 'drawn' && <TablePhoto stage={el} style={tableStyle} table={{ ...table, cx: table.cx + PAD, cy: table.cy + PAD }}
+        places={places.map((p) => ({ ...p, hex: COLOURS[p.colour] }))} onReady={setPhoto} />}
+      {table && !photo && <TableScene table={{ ...table, cx: table.cx + PAD, cy: table.cy + PAD }} places={places} w={size.w} h={size.h} />}
       {center && <div className="stage-center">{center}</div>}
       {people.map((p) => {
         const moves = canMove(p.id);
