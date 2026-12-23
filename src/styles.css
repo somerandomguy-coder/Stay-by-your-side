@@ -157,16 +157,24 @@ select, input, textarea { padding: 8px 10px; border-radius: var(--radius-button)
 @media (max-width: 760px) { .looks span { display: none; } }
 
 /* Study table */
-.look-table .stage::before { content: ''; position: absolute; inset: 22% 14%; border-radius: 50%; background: var(--table, #b98f5e); border: 6px solid color-mix(in srgb, var(--table, #b98f5e) 70%, #000); box-shadow: 0 18px 40px #0004; }
-.look-table .stage-center { position: absolute; inset: 0; display: grid; place-content: center; z-index: 1; color: #fff; }
+.look-table { --t-top-light: #cf9a60; --t-top: #a86f3c; --t-top-deep: #7d4c26; --t-edge: #7a4824; --t-edge-deep: #472712; --t-inlay: #f0cf85;
+  --t-rug: #3d8370; --t-rug-deep: #1f4d41; --t-mark: #f0d9a0; --t-floor: color-mix(in srgb, #c9a877 34%, var(--bg)); --t-floor-line: color-mix(in srgb, #a27a43 45%, var(--bg)); --t-ink: #fff; }
+.table-scene { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.table-scene :is(.t-floor-lines, .t-mark, .t-grain, .t-seam, .t-inlay, .t-shine) { fill: none; vector-effect: non-scaling-stroke; }
+.t-floor-lines { stroke: var(--t-floor-line); stroke-width: 2; }
+.t-mark { stroke: var(--t-mark); stroke-width: 2; opacity: .5; }
+.t-grain { stroke: var(--t-top-deep); stroke-width: 1.5; opacity: .45; }
+.t-seam { stroke: var(--t-edge-deep); stroke-width: 1.5; opacity: .3; }
+.t-inlay { stroke: var(--t-inlay); stroke-width: 3; }
+.t-shine { stroke: #fff; stroke-width: 2; opacity: .35; }
+.look-table .seat > .tile:not(.away):not(.empty) { border: 3px solid var(--mine, transparent); box-shadow: 0 10px 24px #0006; }
+.look-table .stage-center { position: absolute; inset: 0; display: grid; place-content: center; z-index: 1; color: var(--t-ink); pointer-events: none; }
 .look-table .stage-center .study-timer { display: grid; justify-items: center; text-shadow: 0 1px 4px #000a; font-size: 14px; }
 .look-table .stage-center strong { font-size: clamp(24px, 4vw, 44px); }
 .look-table .reel canvas { filter: saturate(.75) sepia(.12); }
 .look-table .tile.away { background: color-mix(in srgb, var(--card) 80%, transparent); border: 3px dashed var(--muted); box-shadow: none; }
 .look-table .away .break-card { background: none; color: var(--fg); }
 .look-table .away .break-label { color: var(--muted); }
-:root[data-theme='rose-pine'] { --table: #403d52; } :root[data-theme='rose-pine-dawn'] { --table: #b98a72; }
-:root[data-theme='sketch'] { --table: #a0703c; } :root[data-theme='cyberpunk'] { --table: #2a1550; }
 
 /* A break card in a small tile */
 .seat { container-type: inline-size; }

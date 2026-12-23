@@ -65,17 +65,51 @@ export function zoomRects(n: number, zoomed: number, width: number, height: numb
 const overlap = (a: Rect, b: Rect) =>
   a.x < b.x + b.w + 6 && b.x < a.x + a.w + 6 && a.y < b.y + tall(b.w) + 6 && b.y < a.y + tall(a.w) + 6;
 
+export interface Table { cx: number; cy: number; rx: number; ry: number }
+/** A table that reaches just under everyone's tiles, so they sit at it rather than on it. */
+export function tableFor(seats: Rect[], width: number, height: number): Table {
+  const w = seats[0]?.w ?? 0, sides = seats.length > 3;
+  const rx = Math.max(sides ? width / 2 - w + w * 0.16 : width * 0.3, Math.min(width * 0.36, height * 0.5));
+  const front = seats[seats.length - 1]?.y ?? height; // yours
+  const ry = Math.min(front - height / 2 + tall(w) * 0.12, rx * 0.95);
+  return { cx: width / 2, cy: height / 2, rx, ry: Math.max(40, ry) };
+}
+
+/** Where someone's things go on the table, from its middle: in front of their tile, not under it. */
+export function placeFor(seat: Rect, { cx, cy, rx, ry }: Table) {
+  const angle = Math.atan2((seat.y + tall(seat.w) / 2 - cy) / ry, (seat.x + seat.w / 2 - cx) / rx);
+  let far = 0.72;
+  const at = () => ({ x: Math.cos(angle) * rx * far, y: Math.sin(angle) * rx * far });
+  const hidden = () => { const p = at(), x = cx + p.x, y = cy + (p.y * ry) / rx, m = rx * 0.1; return x > seat.x - m && x < seat.x + seat.w + m && y > seat.y - m / 2 && y < seat.y + tall(seat.w) + m / 2; };
+  while (far > 0.66 && hidden()) far -= 0.02;
+  return at();
+}
+
+/** Everyone's colour. You're always the first one, and friends keep the one they had (`kept`). */
+export function coloursFor(ids: string[], me: string, n: number, kept: ReadonlyMap<string, number> = new Map()) {
+  const out = new Map<string, number>([[me, 0]]);
+  for (const id of ids) if (kept.has(id)) out.set(id, kept.get(id)!);
+  for (const id of ids.filter((x) => !out.has(x)).sort()) {
+    let c = [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % n;
+    for (let tries = 0; tries < n && [...out.values()].includes(c); tries++) c = (c + 1) % n;
+    out.set(id, c);
+  }
+  return out;
+}
+
 /** Friends around the far side of a table, you at the front. The last one is you. */
 export function tableRects(friends: number, width: number, height: number): Rect[] {
   const from = friends > 4 ? 200 : friends > 2 ? 180 : friends === 2 ? 140 : 90;
+  // In a tall window, a few people sit close to the table instead of at the far ends.
+  const room = friends <= 4 ? Math.min(height, Math.max(width * 1.15, 200)) : height, top = (height - room) / 2;
   const seats = (w: number): Rect[] => {
     const all = Array.from({ length: friends }, (_, i) => {
       const angle = ((friends === 1 ? 90 : from - (i * (2 * from - 180)) / (friends - 1)) * Math.PI) / 180;
-      return { x: ((width - w) / 2) * (1 + Math.cos(angle)), y: ((height - tall(w)) / 2) * (1 - Math.sin(angle)), w };
+      return { x: ((width - w) / 2) * (1 + Math.cos(angle)), y: top + ((room - tall(w)) / 2) * (1 - Math.sin(angle)), w };
     });
-    return [...all, { x: (width - w) / 2, y: height - tall(w), w }];
+    return [...all, { x: (width - w) / 2, y: top + room - tall(w), w }];
   };
-  for (let w = Math.floor(Math.min(width * 0.32, height * 0.34 * (16 / 9))); w > 60; w -= 4) {
+  for (let w = Math.floor(Math.min(Math.max(width * 0.27, Math.min(width * 0.32, 130)), height * 0.29 * (16 / 9))); w > 60; w -= 4) {
     const all = seats(w);
     if (all.every((a, i) => all.every((b, j) => j <= i || !overlap(a, b)))) return all;
   }

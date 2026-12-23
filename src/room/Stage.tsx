@@ -2,10 +2,11 @@
 // What you move is only for you, and is remembered on this device.
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import type { translator } from '../i18n';
-import { gridRects, inOrder, tableRects, tall, useSize, zoomRects, type Look, type Rect } from './layout';
+import { COLOURS, TableScene, type Light, type Place } from './TableScene';
+import { coloursFor, gridRects, inOrder, placeFor, tableFor, tableRects, tall, useSize, zoomRects, type Look, type Rect } from './layout';
 
 export const ME = 'me';
-export interface Person { id: string; name: string; node: ReactNode; loose?: boolean } // loose: places itself (you, in a corner)
+export interface Person { id: string; name: string; node: ReactNode; loose?: boolean; light?: Light } // loose: places itself (you, in a corner)
 
 interface Props { roomId: string; look: Look; people: Person[]; center?: ReactNode; t: ReturnType<typeof translator>['t'] }
 
@@ -98,14 +99,25 @@ export function Stage({ roomId, look, people, center, t }: Props) {
     return { left: PAD + r.x + (d?.dx ?? 0), top: PAD + r.y + (d?.dy ?? 0), width: r.w, zIndex: d ? 4 : front === id ? 3 : 2 };
   };
 
+  // Places are on the table, in front of each tile, so they don't follow a tile being dragged.
+  const table = look === 'table' && rects.size ? tableFor([...rects.values()], w, h) : null;
+  const kept = useRef(new Map<string, number>());
+  const colours = coloursFor(ids, ME, COLOURS.length, kept.current);
+  useEffect(() => { for (const [id, c] of colours) kept.current.set(id, c); });
+  const places: Place[] = !table ? [] : ids.flatMap((id) => {
+    const light = people.find((p) => p.id === id)?.light;
+    return light ? [{ id, light, colour: colours.get(id)!, ...placeFor(rects.get(id)!, table) }] : [];
+  });
+
   return (
     <main ref={setEl} className={placed ? 'stage' : 'grid'}>
+      {table && <TableScene table={{ ...table, cx: table.cx + PAD, cy: table.cy + PAD }} places={places} w={size.w} h={size.h} />}
       {center && <div className="stage-center">{center}</div>}
       {people.map((p) => {
         const moves = canMove(p.id);
         const cls = ['seat', p.id === ME && 'seat-me', p.loose && 'loose', moves && 'moves', drag?.id === p.id && 'dragging', drag?.over === p.id && 'over'].filter(Boolean).join(' ');
         return (
-          <div key={p.id} className={cls} data-seat={p.id} style={p.loose ? undefined : styleOf(p.id)}
+          <div key={p.id} className={cls} data-seat={p.id} style={p.loose ? undefined : { ...styleOf(p.id), ...(table && p.light ? { '--mine': COLOURS[colours.get(p.id)!] } : {}) } as CSSProperties}
             {...(moves ? { ...handlers(p.id), tabIndex: 0, role: 'group', 'aria-label': `${p.name}. ${t('moveSwap')}` } : {})}>
             {p.node}
           </div>

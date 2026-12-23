@@ -102,6 +102,7 @@ test('looks and themes switch in place', async ({ browser }) => {
   expect(await same()).toBe(2);
   expect((await an.locator('.seat-me').boundingBox())!.y).toBeGreaterThan((await seat.boundingBox())!.y);
   await expect(an.locator('.stage-center .study-timer')).toBeVisible();
+  await expect(an.locator('.t-place')).toHaveCount(2); // a place at the table for each of you
 
   await an.reload(); // both choices are remembered
   await expect(an.locator('html')).toHaveAttribute('data-theme', 'rose-pine');

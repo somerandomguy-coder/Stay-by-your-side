@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gridRects, inOrder, tableRects, tall, tileWidth, zoomRects, type Rect } from '../../src/room/layout';
+import { coloursFor, gridRects, inOrder, placeFor, tableFor, tableRects, tall, tileWidth, zoomRects, type Rect } from '../../src/room/layout';
 
 describe('tileWidth', () => {
   it('fills the space with one tile, limited by the shorter side', () => {
@@ -31,6 +31,24 @@ describe('where people go', () => {
       expect(fits(zoomRects(n, n - 1, w, h), w, h), `zoom ${n} ${w}x${h}`).toBe(true);
       expect(fits(tableRects(n, w, h), w, h), `table ${n} ${w}x${h}`).toBe(true);
     }
+  });
+  it('the table stays on screen, with everyone\'s things on its wood', () => {
+    for (const [w, h] of sizes) for (let n = 1; n <= 6; n++) {
+      const seats = tableRects(n, w, h), table = tableFor(seats, w, h);
+      expect(table.rx * 2, `${n} ${w}x${h}`).toBeLessThanOrEqual(w);
+      expect(table.ry * 2, `${n} ${w}x${h}`).toBeLessThanOrEqual(h);
+      for (const s of seats) {
+        const p = placeFor(s, table), far = Math.hypot(p.x, p.y) / table.rx;
+        expect(far).toBeGreaterThan(0.6);
+        expect(far).toBeLessThan(0.8);
+      }
+    }
+  });
+  it('everyone keeps their own colour when others join', () => {
+    const before = coloursFor(['x', 'me', 'b'], 'me', 6);
+    const after = coloursFor(['a', 'b', 'c', 'me', 'x', 'd'], 'me', 6, before);
+    for (const id of ['me', 'x', 'b']) expect(after.get(id)).toBe(before.get(id));
+    expect(new Set(after.values()).size).toBe(6);
   });
   it('keeps your order, with newcomers last', () => {
     expect(inOrder(['a', 'b', 'c', 'd'], ['c', 'x', 'a'])).toEqual(['c', 'a', 'b', 'd']);

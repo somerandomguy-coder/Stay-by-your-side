@@ -15,6 +15,15 @@ Written 2026-12-22. Status: decided on 2026-12-23. Original, Like Meet and Study
 
 The deleted code is in git, at commit `2d35d3a`. The rest of this page is the original plan, kept as a record.
 
+## The table
+
+The first table was a plain oval, which looked bare. Now it's a drawn ring of wood around a patterned floor, seen from a little above, with the study timer in the opening ([TableScene.tsx](../src/room/TableScene.tsx)).
+
+- Everyone has a colour. Their tile's border, notebook and light share it, and you're always gold.
+- The light is bright for someone who's here and soft for a recording. On a break it goes out and the notebook closes.
+- Each theme has its own table: wood, moonlit violet, rose, hand-drawn or neon.
+- It's one still drawing, so it adds no work while you study.
+
 ## The plan
 
 Five looks for the room, all switchable in the same room, so they can be compared while really studying. Nothing changes about recording, unlocking or who sees whom.

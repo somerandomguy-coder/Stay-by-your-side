@@ -43,3 +43,18 @@
 :root[data-theme='cyberpunk'] .tile.reel { border-color: #ff2a6d90; box-shadow: 0 0 14px #ff2a6d30; }
 :root[data-theme='cyberpunk'] :is(h1, .study-timer strong) { color: #fcee0a; text-shadow: 0 0 10px #fcee0a60; }
 :root[data-theme='cyberpunk'] button:hover:not(:disabled) { border-color: var(--accent); box-shadow: 0 0 10px #00e5ff60; }
+
+/* The study table in each theme */
+:root[data-theme='rose-pine'] .look-table { --t-top-light: #6a6390; --t-top: #4c4669; --t-top-deep: #353049; --t-edge: #38324f; --t-edge-deep: #1b1828; --t-inlay: #f6c177;
+  --t-rug: #31748f; --t-rug-deep: #1c3a4d; --t-mark: #ebbcba; --t-floor: #26223a; --t-floor-line: #47405f; }
+:root[data-theme='rose-pine-dawn'] .look-table { --t-top-light: #e8c4ae; --t-top: #d3a48c; --t-top-deep: #b17f69; --t-edge: #a87561; --t-edge-deep: #7d5145; --t-inlay: #fff3df;
+  --t-rug: #56949f; --t-rug-deep: #286983; --t-mark: #fdeee0; --t-floor: #f2e0d3; --t-floor-line: #dfc0b0; }
+:root[data-theme='sketch'] .look-table { --t-top-light: #ffe3b8; --t-top: #ffd8a8; --t-top-deep: #ffc98a; --t-edge: #f0a95e; --t-edge-deep: #e8984a; --t-inlay: #1e1e1e;
+  --t-rug: #e7f5ff; --t-rug-deep: #d0ebff; --t-mark: #4263eb; --t-floor: transparent; --t-floor-line: #b8b5ab; --t-ink: #1e1e1e; }
+:root[data-theme='sketch'] :is(.t-top, .t-side) { stroke: #1e1e1e; stroke-width: 3; }
+:root[data-theme='sketch'] :is(.t-shine, .t-shadow) { display: none; }
+:root[data-theme='sketch'] .look-table .stage-center .study-timer { text-shadow: none; }
+:root[data-theme='cyberpunk'] .look-table { --t-top-light: #2b1f63; --t-top: #19133f; --t-top-deep: #0f0c28; --t-edge: #00b8d4; --t-edge-deep: #14336b; --t-inlay: #00e5ff;
+  --t-rug: #3a1147; --t-rug-deep: #0d0a20; --t-mark: #ff9f1c; --t-floor: #15102f; --t-floor-line: #ff2a6d66; }
+:root[data-theme='cyberpunk'] .t-inlay { filter: drop-shadow(0 0 6px #00e5ff); }
+:root[data-theme='cyberpunk'] .t-mark { opacity: .85; }

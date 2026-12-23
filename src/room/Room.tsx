@@ -246,13 +246,13 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
     togglePanel: (p) => setPanel(panel === p ? 'none' : p),
   };
 
-  const people: Person[] = [{ id: ME, name: t('you'), loose: selfFloats, node: <SelfTile stream={shownCamera} hint={studying ? '' : t('cameraHint')} name={t('you')} onBreak={onBreak} status={breakStatus} t={t}
+  const people: Person[] = [{ id: ME, name: t('you'), loose: selfFloats, light: recordingNow ? 'on' : 'off', node: <SelfTile stream={shownCamera} hint={studying ? '' : t('cameraHint')} name={t('you')} onBreak={onBreak} status={breakStatus} t={t}
     timer={look === 'today' ? timer : null} floats={selfFloats} /> }];
   for (const tile of state.tiles) {
     const m = memberOf(tile.memberId);
     if (!m) continue;
     const id = tile.kind === 'reel' && tile.dayKey !== state.today ? `${m.id}/${tile.dayKey}` : m.id; // someone keeps their place when they come and go
-    const add = (node: React.ReactNode) => people.push({ id, name: m.name, node });
+    const add = (node: React.ReactNode) => people.push({ id, name: m.name, node, light: tile.kind === 'live' ? 'on' : tile.kind === 'break' ? 'off' : 'soft' });
     if (tile.kind === 'live') {
       add(<LiveTile key={'l' + m.id} live={live} name={m.name} video={m.tracks.video} audio={m.tracks.audio} mic={m.mic}
         liveText={t('live')} note={state.liveEnabled ? undefined : t('liveOff')} />);
