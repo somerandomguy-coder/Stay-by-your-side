@@ -361,7 +361,9 @@ Bugs found while reviewing the code:
 - [x] After Stop, see what is still being sent, and get asked before closing too early.
 - [ ] Measure Vietnamese accuracy with a real voice before trying another model.
 
-### Motion-aware recording *(research until 2026-12-23, build nothing before then)*
+### Motion-aware recording *(decided 2026-12-23: a steady 15 fps at 30 kbps, no bursts. Not built yet)*
+
+**Result:** record 15 frames per second all the time, at the same 30 kbps, so the size stays about 135 MB per 10 hours. Fall back to 10 or 5 fps if a real hour in Chrome goes over the size or costs too much battery. Motion bursts were dropped. The numbers, and what must change in the recorder, player and timelapse, are in [motion-research.md](motion-research.md#result-record-a-steady-15-fps-no-bursts).
 
 The idea: let the recording choose its own pace. Take more frames when something happens (stretching, laughing, a page turning) and hold still when nothing does. It would combine what was fun about 1 frame per second and about the 3-second clips.
 
