@@ -1,6 +1,6 @@
 # Stay by your side
 
-A study-with-me room for a small group of friends. While you study on camera, the app also records a tiny, silent, 1 frame-per-second video of you. Friends who study later see that recording play back at real speed, so nobody studies alone.
+A study-with-me room for a small group of friends. While you study on camera, the app also records a tiny, silent, 15 frames-per-second video of you. Friends who study later see that recording play back at real speed, so nobody studies alone.
 
 You can't upload a video, and you can't skip ahead in one. The only way to see how a friend's session ended is to study as long as they did.
 
@@ -12,7 +12,7 @@ You can't upload a video, and you can't skip ahead in one. The only way to see h
 flowchart LR
     subgraph browser [Browser]
         ui[React UI]
-        rec[[Recorder worker: 1 fps, 1-minute MP4 pieces]]
+        rec[[Recorder worker: 15 fps, 1-minute MP4 pieces]]
         queue[(IndexedDB upload queue)]
         play[Playback: decode + cross-fade]
         speech[Speech detector]
@@ -46,7 +46,8 @@ All eleven design diagrams (data, sequences, state machines, cleanup, roles) are
 |---|---|
 | 30-minute test, 19.4 minutes of it with the tab hidden or minimized | no gap over 1.1 s in the 1 fps recording |
 | 1 fps at 50 kbps | 10.6 MB per 30 min, about 211 MB per 10 h |
-| 1 fps at 30 kbps (the app's setting) | about 127 MB per 10 h, by the same measurement |
+| 1 fps at 30 kbps (the app's setting until December 2026) | about 127 MB per 10 h, by the same measurement |
+| 15 fps at 30 kbps (the app's setting) | about 142 MB per 10 h in Chrome, from 1 minute of real footage; a full hour isn't measured yet |
 | 1 frame every 5 s | about 14 MB per 10 h |
 | 3 s clip every 30 s | about 103 MB per 10 h |
 

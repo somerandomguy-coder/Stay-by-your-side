@@ -1,4 +1,5 @@
 // Starts the recorder worker and feeds it camera frames in whichever way this browser allows.
+import { RECORD_FPS } from '../../shared/limits';
 import { addPiece, Uploader, type UploadState } from './queue';
 import type { RecorderIn, RecorderOut } from './recorder.worker';
 
@@ -60,11 +61,15 @@ export class Recorder {
       video.srcObject = new MediaStream([track]);
       void video.play();
       this.video = video;
+      let busy = false;
       this.timer = window.setInterval(async () => {
-        if (video.readyState < 2) return;
-        const bitmap = await createImageBitmap(video);
-        worker.postMessage({ type: 'frame', bitmap } satisfies RecorderIn, [bitmap]);
-      }, 500);
+        if (busy || video.readyState < 2) return;
+        busy = true;
+        try {
+          const bitmap = await createImageBitmap(video);
+          worker.postMessage({ type: 'frame', bitmap } satisfies RecorderIn, [bitmap]);
+        } catch { /* the camera is just closing */ } finally { busy = false; }
+      }, 1000 / RECORD_FPS);
     }
   }
 

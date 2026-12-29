@@ -1,6 +1,6 @@
 // Plays a friend's recording at real speed, as far as the viewer has unlocked it.
 // The server decides what is unlocked; this only fetches released pieces and draws smoothly.
-import { ALL_FORMATS, BufferSource, CanvasSink, Input } from 'mediabunny';
+import { ALL_FORMATS, BufferSource, Input, VideoSampleSink, type VideoSample } from 'mediabunny';
 import { LINE_SHOW_MS } from '../../shared/limits';
 import type { NextResponse, ReleasedPiece } from '../../shared/protocol';
 
@@ -25,7 +25,53 @@ export function apiSource(roomId: string, memberId: string, dayKey: string): Ree
   };
 }
 
-interface Loaded { piece: ReleasedPiece; input: Input; sink: CanvasSink }
+interface Loaded { piece: ReleasedPiece; input: Input; sink: VideoSampleSink }
+
+// Recordings made before 15 fps have 1 frame per second. Those fade from one picture to the next.
+const SLOW_FRAME_S = 0.5;
+const FADE_MS = 600;
+
+/**
+ * Reads forward through one piece with a single decoder. A piece has one keyframe, at its start, so
+ * asking for each picture separately would decode everything before it again, every time.
+ */
+class PieceReader {
+  private samples: AsyncGenerator<VideoSample, void, unknown>;
+  private next: VideoSample | null = null;
+  private done = false;
+  private closed = false;
+  current: VideoSample | null = null;
+
+  constructor(readonly pieceId: string, sink: VideoSampleSink, startS: number) {
+    this.samples = sink.samples(startS);
+  }
+
+  /** The picture showing at `t` seconds. Decodes only what lies between the last picture and this one. */
+  async at(t: number) {
+    while (!this.closed) {
+      if (!this.next && !this.done) {
+        const r = await this.samples.next();
+        if (r.done) this.done = true;
+        else if (this.closed) { r.value.close(); break; }
+        else this.next = r.value;
+      }
+      if (!this.next || (this.current && this.next.timestamp > t)) break;
+      this.current?.close();
+      this.current = this.next;
+      this.next = null;
+    }
+    return this.closed ? null : this.current;
+  }
+
+  close() {
+    if (this.closed) return;
+    this.closed = true;
+    this.current?.close();
+    this.next?.close();
+    this.current = this.next = null;
+    void this.samples.return().catch(() => {});
+  }
+}
 
 export interface ReelView {
   positionMs: number;
@@ -44,8 +90,8 @@ export class ReelPlayer {
   private polling = false;
   private pos = 0;
   private posAt = performance.now();
-  private shownTs = -1;
-  private shownPiece = '';
+  private reader: PieceReader | null = null;
+  private shown: VideoSample | null = null;
   private fade: { from: HTMLCanvasElement; start: number } | null = null;
   private raf = 0;
   private disposed = false;
@@ -71,6 +117,7 @@ export class ReelPlayer {
   dispose() {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
+    this.reader?.close();
     for (const p of this.loaded.values()) void p.then((l) => l?.input.dispose());
   }
 
@@ -114,7 +161,7 @@ export class ReelPlayer {
           const input = new Input({ source: new BufferSource(await this.source.bytes(p.id)), formats: ALL_FORMATS });
           const track = await input.getPrimaryVideoTrack();
           if (!track) return null;
-          return { piece: p, input, sink: new CanvasSink(track, { width: this.canvas.width, height: this.canvas.height, fit: 'cover', poolSize: 2 }) };
+          return { piece: p, input, sink: new VideoSampleSink(track) };
         } catch {
           this.loaded.delete(p.id);
           return null;
@@ -164,26 +211,33 @@ export class ReelPlayer {
       const l = await this.load(current);
       if (!l || this.disposed) return;
       const t = Math.max(0, Math.min((pos - current.startMs) / 1000, current.durationMs / 1000 - 0.001));
-      const wrapped = await l.sink.getCanvas(t);
-      if (!wrapped || this.disposed) return;
-      const ctx = this.canvas.getContext('2d')!;
-      if (wrapped.timestamp !== this.shownTs || current.id !== this.shownPiece) {
-        // Cross-fade from the previous frame so 1 fps looks calm instead of jumpy.
-        const snap = this.snapshot.getContext('2d')!;
-        snap.drawImage(this.canvas, 0, 0);
-        this.fade = { from: this.snapshot, start: performance.now() };
-        this.shownTs = wrapped.timestamp;
-        this.shownPiece = current.id;
+      // Start a new decoder only for a new piece, or when the position moved back.
+      if (this.reader?.pieceId !== current.id || (this.reader.current && t < this.reader.current.timestamp - 0.001)) {
+        this.reader?.close();
+        this.reader = new PieceReader(current.id, l.sink, t);
+        this.shown = null;
       }
-      const k = this.fade ? Math.min(1, (performance.now() - this.fade.start) / 600) : 1;
-      ctx.globalAlpha = 1;
+      const picture = await this.reader.at(t);
+      if (!picture || this.disposed) return;
+      const ctx = this.canvas.getContext('2d')!;
+      if (picture !== this.shown) {
+        this.shown = picture;
+        this.fade = null;
+        if (picture.duration / this.speed >= SLOW_FRAME_S) { // on screen long enough to fade in
+          this.snapshot.getContext('2d')!.drawImage(this.canvas, 0, 0);
+          this.fade = { from: this.snapshot, start: performance.now() };
+        }
+      } else if (!this.fade) return; // already on screen
+      const k = this.fade ? Math.min(1, (performance.now() - this.fade.start) / FADE_MS) : 1;
       if (this.fade && k < 1) ctx.drawImage(this.fade.from, 0, 0);
       ctx.globalAlpha = k;
-      ctx.drawImage(wrapped.canvas as CanvasImageSource, 0, 0, this.canvas.width, this.canvas.height);
+      picture.drawWithFit(ctx, { fit: 'cover' });
       ctx.globalAlpha = 1;
       if (k >= 1) this.fade = null;
     } catch {
-      // The piece was closed while its frame was being decoded: the next frame tries again.
+      // The piece was closed while its frame was being decoded: start over on the next frame.
+      this.reader?.close();
+      this.reader = null;
     } finally {
       this.drawing = false;
     }

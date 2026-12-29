@@ -13,7 +13,7 @@ Browser parts, the Worker, the Room object, R2, Workers AI and the SFU, and how 
 flowchart LR
     subgraph browser [Browser]
         ui[React UI]
-        rec[[Recorder worker: 1 fps, 1-minute MP4 pieces]]
+        rec[[Recorder worker: 15 fps, 1-minute MP4 pieces]]
         queue[(IndexedDB upload queue)]
         play[Playback: decode + cross-fade]
         speech[Voice detector: 16 kHz WAV clips]
@@ -250,7 +250,7 @@ sequenceDiagram
     loop while camera on and not on a break
         C->>K: frames (about 15 fps)
         K->>K: Blur the whole frame if the person chose to
-        K->>K: Keep 1 per second of active time, encode H.264 (VP8/VP9 fallback)
+        K->>K: Keep 15 per second of active time, encode at 30 kbps as H.264 (VP8/VP9 fallback)
     end
     alt 60 s of active time, or a break or stop
         K->>Q: Finished MP4 piece {id, dayKey, duration}
@@ -313,7 +313,7 @@ sequenceDiagram
     else locked or missing
         R-->>T: 404 not_yet (same answer either way)
     end
-    T->>T: Draw the frame at the viewer's position, cross-fade, show the current line
+    T->>T: Read forward to the viewer's position with one decoder per piece, draw the frame (older 1 fps recordings cross-fade), show the current line
     opt viewer pauses or takes a break
         Note over T,R: active_ms stops, so the recording stops too
     end

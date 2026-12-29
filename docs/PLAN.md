@@ -140,7 +140,7 @@ No separate database. D1 is only needed once public room search exists.
 ### Recording
 
 1. Open the camera once, at 640x360. The same track feeds live video and the recorder.
-2. A Web Worker takes about 1 frame per second and encodes it with WebCodecs. Try H.264 first, and fall back to VP8 using `VideoEncoder.isConfigSupported`.
+2. A Web Worker takes 15 frames per second (`RECORD_FPS`) and encodes them with WebCodecs at 30 kbps. Try H.264 first, and fall back to VP8 using `VideoEncoder.isConfigSupported`.
 3. Every 60 seconds of active time becomes one standalone piece that starts with a keyframe.
 4. The piece goes into IndexedDB first, then uploads in order. It is removed only after the server confirms it, so bad Wi-Fi loses nothing.
 5. Closing the tab loses at most the piece in progress.
@@ -333,7 +333,7 @@ Cloudflare doesn't document accepted audio formats, so test 16 kHz mono WAV firs
 
 Bugs found while reviewing the code:
 
-- [ ] Watching a recording decodes up to about 1,300 frames a second instead of about 1. Open: [playback-performance.md](playback-performance.md).
+- [x] Watching a recording decoded up to about 1,300 frames a second instead of about 1. Fixed with one decoder per piece: [playback-performance.md](playback-performance.md).
 - [x] A recording counted as unfinished for up to 3 hours after Stop, so "finished after 4h" came late.
 - [x] If you caught up just as a friend finished, the ending never appeared.
 - [x] The first person lost all their recordings as soon as anyone else arrived.
@@ -361,7 +361,7 @@ Bugs found while reviewing the code:
 - [x] After Stop, see what is still being sent, and get asked before closing too early.
 - [ ] Measure Vietnamese accuracy with a real voice before trying another model.
 
-### Motion-aware recording *(decided 2026-12-23: a steady 15 fps at 30 kbps, no bursts. Not built yet)*
+### Motion-aware recording *(decided 2026-12-23: a steady 15 fps at 30 kbps, no bursts. Built, waiting for a real hour in Chrome)*
 
 **Result:** record 15 frames per second all the time, at the same 30 kbps, so the size stays about 135 MB per 10 hours. Fall back to 10 or 5 fps if a real hour in Chrome goes over the size or costs too much battery. Motion bursts were dropped. The numbers, and what must change in the recorder, player and timelapse, are in [motion-research.md](motion-research.md#result-record-a-steady-15-fps-no-bursts).
 
@@ -369,7 +369,7 @@ The idea: let the recording choose its own pace. Take more frames when something
 
 First findings are in [motion-research.md](motion-research.md): a simple motion alarm would fire 75% of the time, so it needs a fixed budget for standout moments.
 
-Until then the app stays at a steady 1 frame per second. Questions for the research:
+The questions the research started from:
 
 - **What decides?** Compare the difference between small grayscale frames (no model, almost free) with a person or pose model in the browser (better judgement, more battery). Try the simple one first.
 - **What must not change?** Playback time. A recorded minute still has to last a minute and unlock a minute, so frames may be unevenly spaced but never sped up. Check that the player, timelapse and server limits accept uneven spacing.

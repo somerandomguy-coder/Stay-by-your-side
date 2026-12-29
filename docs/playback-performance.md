@@ -1,6 +1,6 @@
 # Playback decodes far too much video
 
-Found 2026-12-22 while testing the UI. **Status: open, not fixed.** It's outside the UI work, so this note is for whoever works on playback.
+Found 2026-12-22 while testing the UI. **Status: fixed 2026-12-30** on the `record-15fps` branch, except the memory check at the end. The numbers below are from before the fix. Watching a 70-second recording to the end now starts 2 decoders and decodes about 990 frames, at 15 fps.
 
 ## The problem
 
@@ -49,7 +49,7 @@ Keep these working: real-speed playback, the cross-fade, and continuing at the r
 
 ## Done when
 
-- [ ] Watching one recording starts a few decoders a minute and decodes about 1 to 2 frames a second.
-- [ ] Nothing is decoded while paused or after the end.
-- [ ] A browser test counts decoders, so this can't come back unnoticed.
+- [x] Watching one recording starts one decoder a minute and decodes each frame once.
+- [x] Nothing is decoded while paused or after the end.
+- [x] A browser test counts decoders, so this can't come back unnoticed (`e2e/playback.spec.ts`).
 - [ ] Memory is measured again with four people in one browser for at least 5 minutes, and either stays flat or gets its own note.

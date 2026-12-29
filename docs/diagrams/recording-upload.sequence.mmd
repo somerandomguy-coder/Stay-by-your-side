@@ -14,7 +14,7 @@ sequenceDiagram
     loop while camera on and not on a break
         C->>K: frames (about 15 fps)
         K->>K: Blur the whole frame if the person chose to
-        K->>K: Keep 1 per second of active time, encode H.264 (VP8/VP9 fallback)
+        K->>K: Keep 15 per second of active time, encode at 30 kbps as H.264 (VP8/VP9 fallback)
     end
     alt 60 s of active time, or a break or stop
         K->>Q: Finished MP4 piece {id, dayKey, duration}

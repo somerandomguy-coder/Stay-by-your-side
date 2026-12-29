@@ -31,8 +31,9 @@ export const IDLE_ROOM_DAYS = 30;
 
 export const LIVE_MAX_BITRATE = 300_000;
 export const LIVE_FRAMERATE = 15;
-export const RECORD_FPS = 1;
-// Step 0 measured 50 kbps at about 211 MB per 10h on a real camera; 30 kbps is about 127 MB, under the 150 MB budget.
+// The bitrate sets the size, not the frame rate, so 15 fps costs about the same storage as 1 fps (docs/motion-research.md).
+// If a long recording turns out too big, or too heavy on a laptop, 10 and then 5 are the fallbacks.
+export const RECORD_FPS = 15;
 export const RECORD_BITRATE = 30_000;
 
 // Spending limits for the whole site, all rooms together (worker/budget.ts). Each sits below what

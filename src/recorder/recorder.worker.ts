@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-// The recorder: takes about 1 frame per second of *active* time and writes standalone
+// The recorder: takes a steady 15 frames per second of *active* time and writes standalone
 // 1-minute MP4 pieces, each starting with a keyframe. Breaks and camera-off time are cut out.
 import { BufferTarget, getFirstEncodableVideoCodec, Mp4OutputFormat, Output, VideoSample, VideoSampleSource } from 'mediabunny';
 import { makeBlurrer } from '../camera/blur';
@@ -24,6 +24,8 @@ export type RecorderOut =
 
 const post = (m: RecorderOut, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(m, transfer);
 const FRAME_EVERY_MS = 1000 / RECORD_FPS;
+const TICK_EVERY_MS = 1000;
+const MAX_WAITING_FRAMES = 2; // Firefox: a slow encoder drops frames rather than letting them pile up
 
 let codec: 'avc' | 'vp8' | 'vp9' = 'avc';
 let width = 640, height = 360;
@@ -33,6 +35,8 @@ let blurred: { canvas: OffscreenCanvas; draw: (frame: VideoFrame) => void } | nu
 let activeMs = 0; // active time recorded so far by this recorder
 let runningSince = 0; // performance.now() when the current active stretch began
 let nextFrameAt = 0;
+let lastTickAt = -Infinity;
+let waitingFrames = 0;
 let piece: { output: Output; source: VideoSampleSource; startActiveMs: number; frames: number } | null = null;
 // Frames, pauses and stops run one at a time, so a piece is never finished while a frame is being added.
 let queue: Promise<unknown> = Promise.resolve();
@@ -61,9 +65,11 @@ self.onmessage = async (e: MessageEvent<RecorderIn>) => {
       }
     } else if (m.type === 'frame') {
       // Firefox: the page draws the camera to a bitmap on a timer.
+      if (waitingFrames >= MAX_WAITING_FRAMES) { m.bitmap.close(); return; }
       const frame = new VideoFrame(m.bitmap, { timestamp: Math.round(performance.now() * 1000) });
       m.bitmap.close();
-      await serial(() => onFrame(frame));
+      waitingFrames++;
+      try { await serial(() => onFrame(frame)); } finally { waitingFrames--; }
     } else if (m.type === 'blur') {
       blurOn = m.on;
     } else if (m.type === 'run') {
@@ -108,7 +114,10 @@ async function onFrame(frame: VideoFrame) {
     const p = piece!;
     const sample = new VideoSample(blurOn ? blurFrame(frame) : new VideoFrame(frame), { timestamp: (now - p.startActiveMs) / 1000 });
     try { await p.source.add(sample); p.frames++; } finally { sample.close(); }
-    post({ type: 'tick', activeMs: now, framesInPiece: p.frames, pieceMs: now - p.startActiveMs });
+    if (now - lastTickAt >= TICK_EVERY_MS || p.frames === 1) {
+      lastTickAt = now;
+      post({ type: 'tick', activeMs: now, framesInPiece: p.frames, pieceMs: now - p.startActiveMs });
+    }
     if (now - p.startActiveMs >= PIECE_MS) await finishPiece(now);
   } finally {
     frame.close();
