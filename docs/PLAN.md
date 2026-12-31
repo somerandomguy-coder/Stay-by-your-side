@@ -361,6 +361,19 @@ Bugs found while reviewing the code:
 - [x] After Stop, see what is still being sent, and get asked before closing too early.
 - [ ] Measure Vietnamese accuracy with a real voice before trying another model.
 
+### Step 12: See your own subtitles while you study *(asked for 2026-12-31, start after the one-hour 15 fps test)*
+
+Today your words show only under My recording → My subtitles, and on your recording when a friend watches it. You should be able to check on screen that the app heard you right.
+
+- [ ] Show your newest line at the bottom of your own tile as soon as it's transcribed, then fade it out after a few seconds.
+- [ ] Show nothing when a clip turns out to have no words, or when it couldn't be sent.
+- [ ] Keep it readable in every layout, including the small floating tile and the study tables.
+- [ ] Only you see it. Friends on a live call still just hear you.
+
+It appears after you pause, not word by word: a clip ends after 0.9 seconds of silence, or at 30 seconds. Locally a stand-in shows "(test) 3s of speech", so check real words on the website or with `CF_REMOTE=1`.
+
+**Done when:** a browser test with the fake mic sees the line on your own tile and sees it go away, and a friend's page never shows it on your live tile.
+
 ### Motion-aware recording *(decided 2026-12-23: a steady 15 fps at 30 kbps, no bursts. Built, waiting for a real hour in Chrome)*
 
 **Result:** record 15 frames per second all the time, at the same 30 kbps, so the size stays about 135 MB per 10 hours. Fall back to 10 or 5 fps if a real hour in Chrome goes over the size or costs too much battery. Motion bursts were dropped. The numbers, and what must change in the recorder, player and timelapse, are in [motion-research.md](motion-research.md#result-record-a-steady-15-fps-no-bursts).
