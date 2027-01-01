@@ -14,7 +14,7 @@ A study room for a few friends where nobody studies alone, even if you're all th
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
     you([You study on camera]) --> rec[1 frame a second, in 1-minute pieces]
     rec --> store[(Private storage)]
     store --> lock{Has your friend studied that long?}
