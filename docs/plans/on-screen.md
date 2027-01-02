@@ -85,7 +85,8 @@ Message to the page: `{ things: [{ kind: 'tab' | 'app', name, focused, sound, he
 - The browser stops the idle extension after about 30 seconds. The room reconnects by itself and sees the next change.
 - Installing and uninstalling the helper from the built zip.
 - On the live site, with the extension from its own download: the list, the badge, and the reminder while the room was a hidden tab. Nothing about the screen was sent (that was before step 6).
-- Step 6 on the live site, with two people: the friend saw the mark 31 seconds after YouTube came on screen, and it went away when YouTube closed. The word "youtube" was never sent, and never reached the friend.
+- Step 6 on the live site, with two people: the friend saw the mark 31 seconds after YouTube came on screen, and it went away when YouTube closed. The word "youtube" was never sent, and never reached the friend. (That was before friends saw names.)
+- Names on the live site, 2027-01-03, with two people and the extension: the friend saw "youtube.com" after 31 seconds, then "instagram.com", and nothing once the tab closed. No page title or address reached the friend.
 
 ## Not verified yet
 

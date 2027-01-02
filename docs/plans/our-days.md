@@ -41,7 +41,7 @@ src/together/OurDays.tsx   the screen
 - [x] 1. Server. Check: `test/unit/stills.test.ts`, `test/worker/days-together.test.ts`, and the picture finder against real recordings.
 - [x] 2. Screen, button in every layout, three languages. Check: `test/unit/timeline.test.ts`, `e2e/our-days.spec.ts`, screenshots at 1440, 390 and 320.
 - [x] 3. Docs, diagrams, all tests, push to `main`.
-- [ ] 4. Deploy, and check the live site. A new room there has no finished day, so the real thing needs a room with yesterday's recordings.
+- [x] 4. Deploy, and check the live site: it opens there and says when the first day will show up. A new room has no finished day, so the real thing still needs a room with yesterday's recordings.
 
 ## Rules for whoever continues
 
