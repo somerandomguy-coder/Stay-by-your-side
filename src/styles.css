@@ -206,3 +206,24 @@ select, input, textarea { padding: 8px 10px; border-radius: var(--radius-button)
   .break-label { display: none; }
   .tile-center { font-size: 10px; line-height: 1.1; padding: 20px 4px 0; }
 }
+
+/* On my screen */
+.screen-badge { color: inherit; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.screen-badge.away { border-color: var(--rec); color: var(--rec); }
+.drift { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.drift span { flex: 1 1 240px; }
+.on-screen { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.on-screen li { display: flex; gap: 8px; align-items: center; min-height: 44px; padding: 4px 6px 4px 12px; border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 8px; }
+.on-screen li.focused { border-left-color: var(--accent); }
+.on-screen li.bad { border-left-color: var(--rec); }
+.on-screen .grow { min-width: 0; overflow-wrap: anywhere; }
+.on-screen .tag { background: var(--accent); color: var(--accent-fg); white-space: nowrap; }
+.on-screen button { padding: 5px 10px; font-size: 13px; }
+.on-screen button.on { border-color: var(--rec); color: var(--rec); }
+.screen-panel summary { cursor: pointer; padding: 4px 0; }
+.screen-panel ol { margin: 6px 0; padding-left: 22px; display: grid; gap: 6px; }
+.screen-panel input.grow { min-width: 0; }
+.install { margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; padding: 2px 4px 2px 10px; border: 1px solid var(--line); border-radius: 999px; }
+.chip button { border: 0; background: none; padding: 0 6px; min-height: 24px; line-height: 1; }

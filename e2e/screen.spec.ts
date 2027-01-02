@@ -1,0 +1,130 @@
+// "On my screen", with a stand-in for the browser extension. The real one is in extension.spec.ts.
+import { expect, test, type Page } from '@playwright/test';
+
+const thing = (name: string, more = {}) => ({ kind: 'tab', name, focused: false, sound: false, here: false, ...more });
+const room = thing('localhost', { here: true });
+
+/** Answers the page the way extension/bridge.js does. */
+async function standIn(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { asked: string[]; show: (screen: unknown) => void };
+    w.asked = [];
+    const say = (m: object) => window.postMessage({ from: 'sbys-extension', ...m }, location.origin);
+    window.addEventListener('message', (e) => {
+      if (e.data?.from !== 'sbys-page') return;
+      w.asked.push(e.data.t);
+      if (e.data.t === 'hello') say({ t: 'ready' });
+    });
+    w.show = (screen) => say({ t: 'screen', screen });
+  });
+}
+const show = (page: Page, things: object[], more = {}) =>
+  page.evaluate((s) => (window as unknown as { show: (s: unknown) => void }).show(s), { things, hiddenSound: [], focus: 'seen', apps: false, ...more });
+const asked = (page: Page) => page.evaluate(() => (window as unknown as { asked: string[] }).asked.filter((x) => x !== 'hello').at(-1));
+
+async function makeRoom(page: Page) {
+  await page.goto('/');
+  await page.getByLabel('Room name').fill('Screen');
+  await page.getByLabel('Your name', { exact: true }).fill('Linh');
+  await page.getByLabel(/PIN/).fill('1234');
+  await page.getByRole('button', { name: 'Create' }).click();
+  await expect(page.getByRole('button', { name: 'Start studying' })).toBeVisible();
+}
+const openPanel = (page: Page) => page.getByRole('button', { name: 'On my screen' }).click();
+
+test('explains how to install the extension, and offers both downloads', async ({ page }) => {
+  await makeRoom(page);
+  await openPanel(page);
+  await expect(page.getByText('One step first')).toBeHidden(); // not before you ask for it
+  await page.getByLabel('Watch my screen while I study').check();
+  await expect(page.getByText('One step first')).toBeVisible();
+  for (const file of ['/stay-extension.zip', '/stay-helper-windows.zip']) {
+    const r = await page.request.get(file);
+    expect(r.ok()).toBe(true);
+    expect((await r.body()).subarray(0, 2).toString()).toBe('PK');
+  }
+});
+
+test('shows what is on screen, reminds you once you drift, and sends nothing to the server', async ({ page, context }) => {
+  await context.grantPermissions(['camera', 'microphone', 'notifications']);
+  await standIn(page);
+  await page.addInitScript(() => {
+    const w = window as unknown as { notes: string[] };
+    w.notes = [];
+    class Note { static permission = 'granted'; static requestPermission = async () => 'granted'; close() {} constructor(_: string, o: { body: string }) { w.notes.push(o.body); } }
+    Object.assign(window, { Notification: Note });
+  });
+  const sent: string[] = [];
+  page.on('websocket', (ws) => ws.on('framesent', (f) => sent.push(String(f.payload))));
+  page.on('request', (r) => sent.push(r.url() + (r.postData() ?? '')));
+
+  await makeRoom(page);
+  await openPanel(page);
+  await page.getByLabel('Watch my screen while I study').check();
+  await expect.poll(() => asked(page)).toBe('watch'); // the panel is open
+  const list = page.getByRole('list', { name: 'On my screen' });
+  await show(page, [thing('notes.example', { focused: true }), room], { hiddenSound: ['youtube.com'] });
+  await expect(list.getByRole('listitem')).toHaveText([/notes\.example.*in focus/, /This room/]);
+  await expect(page.getByText('Playing out of sight: youtube.com')).toBeVisible();
+
+  // Closed, and not studying: it stops looking.
+  await openPanel(page);
+  await expect.poll(() => asked(page)).toBe('rest');
+
+  await page.getByRole('button', { name: 'Start studying' }).click();
+  await expect.poll(() => asked(page)).toBe('watch');
+  const badge = page.locator('.screen-badge');
+  await show(page, [thing('notes.example', { focused: true })], { hiddenSound: ['youtube.com'] });
+  await expect(badge).toHaveText('👀 On track'); // music out of sight is fine
+  // Visible is enough, even when something else is in focus.
+  await show(page, [thing('notes.example', { focused: true }), thing('youtube.com', { sound: true })]);
+  await expect(badge).toHaveText('👀 youtube.com in view');
+  const reminder = page.getByRole('alert');
+  await expect(reminder).toBeHidden();
+  await expect(reminder).toContainText('youtube.com has been on your screen for a while', { timeout: 45_000 });
+  expect(await page.evaluate(() => (window as unknown as { notes: string[] }).notes)).toEqual(['youtube.com has been on your screen for a while. Back to studying?']);
+
+  // "It's for studying" is remembered, also after a refresh.
+  await reminder.getByRole('button', { name: "It's for studying" }).click();
+  await expect(reminder).toBeHidden();
+  await expect(badge).toHaveText('👀 On track');
+  await openPanel(page);
+  const button = list.getByRole('button', { name: 'Distracts me: youtube.com' });
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+
+  // A break is yours: nobody looks.
+  await openPanel(page);
+  await page.getByRole('button', { name: 'Take a break' }).click();
+  await expect(badge).toBeHidden();
+  await expect.poll(() => asked(page)).toBe('rest');
+
+  await page.reload();
+  await openPanel(page);
+  await expect.poll(() => asked(page)).toBe('watch');
+  await show(page, [thing('youtube.com', { focused: true })]);
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+
+  expect(sent.filter((x) => /youtube|notes\.example/.test(x))).toEqual([]);
+});
+
+test('your own list, and every layout has the button', async ({ page }) => {
+  await standIn(page);
+  await makeRoom(page);
+  await openPanel(page);
+  await page.getByText(/^What distracts me/).click();
+  await page.getByLabel('Site or app, like example.com').fill('https://www.news.example/today');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  const chip = page.locator('.chip', { hasText: 'news.example' });
+  await expect(chip).toBeVisible();
+  await chip.getByRole('button').click();
+  await expect(chip).toHaveCount(0);
+  for (const look of ['Like Meet', 'Study table']) {
+    await page.getByRole('group', { name: 'Look' }).getByRole('button', { name: look }).click();
+    await expect(page.getByLabel('Watch my screen while I study')).toBeVisible();
+    await openPanel(page);
+    await expect(page.getByLabel('Watch my screen while I study')).toBeHidden();
+    await openPanel(page);
+  }
+});

@@ -5,7 +5,7 @@ import { LANGUAGE_NAMES, type translator } from '../i18n';
 import { savedTheme, setTheme, THEMES, type Theme } from '../theme';
 import { LOOKS, TABLES, type Look, type TableStyle } from './layout';
 
-export type Panel = 'none' | 'add' | 'mine' | 'settings';
+export type Panel = 'none' | 'add' | 'mine' | 'screen' | 'settings';
 type T = ReturnType<typeof translator>['t'];
 
 export interface BarProps {
@@ -39,6 +39,7 @@ export function TodayBar(p: BarProps) {
       <button onClick={p.toggleMic} className={p.micOn ? 'on' : ''}>{p.micOn ? t('micOff') : t('micOn')}</button>
       <button onClick={() => p.togglePanel('add')}>{t('addRecording')}</button>
       <button onClick={() => p.togglePanel('mine')}>{t('myRecording')}</button>
+      <button onClick={() => p.togglePanel('screen')}>👀 {t('onMyScreen')}</button>
       {p.isOwner && <button onClick={() => p.togglePanel('settings')}>{t('creatorControls')}</button>}
     </footer>
   );
@@ -69,6 +70,7 @@ export function FullBar(p: FullBarProps) {
           <div className="menu-group narrow-only">
             <button onClick={() => p.togglePanel('add')}><Icon name="friends" />{t('addRecording')}</button>
             <button onClick={() => p.togglePanel('mine')}><Icon name="film" />{t('myRecording')}</button>
+            <button onClick={() => p.togglePanel('screen')}><Icon name="eye" />{t('onMyScreen')}</button>
           </div>
           {p.self && <button onClick={p.self.toggle}><Icon name="self" />{p.self.inGrid ? t('selfFloat') : t('selfInGrid')}</button>}
           {p.isOwner && <button onClick={() => p.togglePanel('settings')}><Icon name="gear" />{t('creatorControls')}</button>}
@@ -81,6 +83,7 @@ export function FullBar(p: FullBarProps) {
       <div className="bar-side">
         <Round icon="friends" label={t('addRecording')} onClick={() => p.togglePanel('add')} />
         <Round icon="film" label={t('myRecording')} onClick={() => p.togglePanel('mine')} />
+        <Round icon="eye" label={t('onMyScreen')} onClick={() => p.togglePanel('screen')} />
       </div>
     </footer>
   );
@@ -170,6 +173,7 @@ const ICONS = {
   stop: 'M7 7h10v10H7z',
   friends: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20a6.500 6.500 0 0 1 13 0M16 4.500a3.500 3.500 0 0 1 0 6M18 14.500a6.500 6.500 0 0 1 3.500 5.500',
   film: 'M4 5h16v14H4zM10 9l5 3-5 3z',
+  eye: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   self: 'M3 5h18v14H3zM13 12h5v4h-5z',
   gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100',
   today: 'M3 6h5v4H3zM10 6h5v4h-5zM17 6h4v4h-4zM3 19h18',

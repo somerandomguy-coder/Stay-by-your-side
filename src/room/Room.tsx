@@ -12,6 +12,8 @@ import { ReelTile } from '../playback/ReelTile';
 import { frameMethod, Recorder } from '../recorder/recorder';
 import type { UploadState } from '../recorder/queue';
 import { SpeechDetector } from '../speech/speech';
+import { DriftReminder, nameOf, ScreenBadge, ScreenPanel } from '../screen/OnScreen';
+import { notifyDrift, useOnScreen } from '../screen/useOnScreen';
 import { makeTimelapse } from '../timelapse';
 import { drawThumbnail } from '../thumbnail';
 import { FullBar, LanguageSelect, LookPicker, roomLink, TablePicker, ThemeSelect, TodayBar, type BarProps, type Panel } from './Bars';
@@ -53,6 +55,12 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
   const [look, setLook] = useState<Look>(savedLook);
   const [table, setTable] = useState(savedTable);
   const [selfInGrid, setSelfInGrid] = useState(localStorage.getItem('sbys-self-in-grid') === '1');
+
+  // What's on your screen, from the browser extension. It stays in this page and never reaches the server.
+  const screenWatch = useOnScreen({
+    studying: studying && !onBreak, looking: panel === 'screen',
+    notify: (names) => notifyDrift(t('driftedTitle'), t('drifted', { name: names.map((n) => nameOf(n, t)).join(', ') })),
+  });
 
   const stateRef = useRef<RoomState | null>(null);
   stateRef.current = state;
@@ -296,6 +304,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
           {recordingNow && <span className="badge rec">● {t('recording')}</span>}
           {mine.rank && hasCamera && <span className="badge rank">{t('rank', { n: ordinal(mine.rank) })}</span>}
           {micOn && recordingNow && <span className="badge notice">🎤 {t('subtitlesSaved')}</span>}
+          {studying && !onBreak && <ScreenBadge watch={screenWatch} t={t} onClick={() => setPanel(panel === 'screen' ? 'none' : 'screen')} />}
           {(studying || !stopped) && workText(work, t) && <span className="badge muted">{workText(work, t)}</span>}
         </div>
         {look === 'table' && <TablePicker table={table} t={t} onChange={(next) => { saveTable(next); setTable(next); }} />}
@@ -304,6 +313,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
       </header>
 
       <div className="notes">
+        <DriftReminder watch={screenWatch} t={t} />
         {!studying && stopped && <SendingNote work={work} t={t} />}
         <CompanyNote roomId={room.id} company={mine.company} t={t} duration={duration} labelFor={labelFor} />
         {frameMethod() === 'bitmaps' && studying && <div className="warning">{t('firefoxWarning')}</div>}
@@ -337,6 +347,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
       {panel === 'mine' && <MyPanel roomId={room.id} me={mine} t={t} lang={lang} duration={duration} today={state.today} linesSaved={words.saved}>
         <CompanyList company={mine.company} t={t} duration={duration} labelFor={labelFor} />
       </MyPanel>}
+      {panel === 'screen' && <ScreenPanel watch={screenWatch} t={t} />}
       {panel === 'settings' && <SettingsPanel room={state.room} members={state.members} meId={mine.id} t={t} />}
       </aside>}
       {!full && <ShareLink t={t} />}

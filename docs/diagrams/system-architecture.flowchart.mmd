@@ -8,7 +8,9 @@ flowchart LR
         speech[Voice detector: 16 kHz WAV clips]
         blur[Optional whole-picture blur]
         livec[partytracks client]
+        ext[Stay extension, optional: names of visible tabs]
     end
+    helper[Windows helper, optional: names of uncovered apps]
 
     subgraph cf [Cloudflare]
         worker[Worker: Hono API + static files]
@@ -19,6 +21,8 @@ flowchart LR
         sfu[Realtime SFU: live video]
     end
 
+    helper -->|"native messaging"| ext
+    ext -->|"stays in the page, never sent on"| ui
     ui <-->|"WebSocket: presence, state"| worker
     worker <-->|"one object per room"| room
     blur --> livec

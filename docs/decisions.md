@@ -66,6 +66,16 @@ Three filters, in order: the browser sends a clip only if part of it repeats lik
 
 Your own word list is sent as a hint with each clip. It lives in the browser, not on the server, so it works across rooms without telling any room about the others. Retraining a model waits until real speech has been measured: a custom model can't run on the current free setup.
 
+## Why watching your screen takes an extension
+
+No website can see your other tabs or windows, so this needs a browser extension. It sees the tab shown in each browser window, works out which windows are covered from their positions and the order they were used in, and tells the page. An optional Windows helper does the same for every app, and is the only way to know about windows that komorebi or a second desktop has hidden. It follows the method Chromium itself uses: go through the windows from the top one down and subtract each from what's still free.
+
+**Visible counts, not only focused.** With tiled windows, a film beside your notes is a distraction even while you type in the notes. Music in a hidden tab isn't.
+
+**It stays with you.** The page gets names, never titles or addresses, and sends nothing on: there is no message for it, and a browser test checks everything the page sends. Friends don't see it, and the study timer doesn't change, because the point is a reminder rather than being policed.
+
+**It looks only while you study** or have the panel open. The extension asks for one site at a time, when you press Connect, and offers that only on a page that says it's this app.
+
 ## Smaller choices
 
 - **Blur covers the whole picture.** It shrinks each frame to 32 pixels wide and stretches it back. That works in every browser and can't miss a face the way detection can. It happens in the browser before recording or sending, and until the blurred copy is ready nothing is shown or sent.

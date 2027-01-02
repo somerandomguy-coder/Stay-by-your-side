@@ -1,0 +1,51 @@
+{
+  "name": {
+    "message": "Stay by your side: trên màn hình"
+  },
+  "description": {
+    "message": "Cho phòng học biết trang nào đang hiện trên màn hình, để nhắc khi bạn xao nhãng. Không có gì rời khỏi máy bạn."
+  },
+  "openRoom": {
+    "message": "Mở phòng học trong thẻ này, rồi bấm lại vào đây."
+  },
+  "connectHelp": {
+    "message": "Phòng sẽ thấy tên các trang trên màn hình, ví dụ “youtube.com”. Không bao giờ thấy tiêu đề hay địa chỉ đầy đủ."
+  },
+  "connect": {
+    "message": "Kết nối $host$",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "connected": {
+    "message": "✓ Đã kết nối với $host$",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "onlyWhile": {
+    "message": "Chỉ xem khi bạn đang học và đã bật tính năng này trong phòng. Không có gì rời khỏi máy bạn."
+  },
+  "disconnect": {
+    "message": "Ngắt kết nối"
+  },
+  "appsHelp": {
+    "message": "Bạn xếp nhiều cửa sổ hoặc dùng ứng dụng khác? Với trình hỗ trợ cho Windows, phòng cũng thấy chúng."
+  },
+  "appsButton": {
+    "message": "Xem cả ứng dụng trên máy"
+  },
+  "appsOn": {
+    "message": "✓ Đã tính cả ứng dụng trên máy."
+  },
+  "appsMissing": {
+    "message": "Chưa cài trình hỗ trợ cho Windows. Tải trong phòng, mục “Trên màn hình”, rồi bấm nút bên dưới."
+  },
+  "appsWaiting": {
+    "message": "Ứng dụng trên máy sẽ được tính khi phòng bắt đầu xem."
+  }
+}

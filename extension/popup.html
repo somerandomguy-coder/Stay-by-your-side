@@ -1,0 +1,39 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <style>
+      :root { color-scheme: light dark; --accent: #2f6f5e; --muted: #77726a; font: 14px/1.45 system-ui, 'Segoe UI', sans-serif; }
+      @media (prefers-color-scheme: dark) { :root { --accent: #5aa58f; --muted: #9c968c; } }
+      body { width: 270px; margin: 0; padding: 14px 16px; }
+      h1 { font-size: 15px; margin: 0 0 8px; }
+      p { margin: 0 0 10px; }
+      button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); background: none; color: inherit; cursor: pointer; }
+      button.primary { width: 100%; background: var(--accent); border-color: var(--accent); color: #fff; }
+      button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      hr { border: 0; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); margin: 14px 0; }
+      .muted { color: var(--muted); font-size: 13px; }
+      .ok { color: var(--accent); font-weight: 600; }
+      [hidden] { display: none; }
+    </style>
+  </head>
+  <body>
+    <h1 data-text="name"></h1>
+    <p id="notRoom" data-text="openRoom" hidden></p>
+    <div id="connect" hidden>
+      <p data-text="connectHelp"></p>
+      <button class="primary" id="connectButton"></button>
+    </div>
+    <div id="connected" hidden>
+      <p class="ok" id="connectedText"></p>
+      <p class="muted" data-text="onlyWhile"></p>
+      <button id="disconnect" data-text="disconnect"></button>
+      <div id="apps">
+        <hr>
+        <p id="appsText"></p>
+        <button id="appsButton" data-text="appsButton"></button>
+      </div>
+    </div>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

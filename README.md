@@ -10,6 +10,7 @@ A study room for a few friends where nobody studies alone, even if you're all th
 - **Friends who come later see you next to them,** playing at real speed.
 - **No skipping ahead.** To see how a friend's session ended, you study as long as they did.
 - **If you're both there, it can be live video** (a bit of extra setup). In recordings, talking becomes subtitles and the sound is thrown away.
+- **It can tell when you drift.** An optional browser extension sees which sites and apps are on your screen, tiled windows included, and reminds you when one of them is on your list.
 
 ## How it works
 
@@ -63,6 +64,7 @@ Tests, deploying and the measured numbers are in [docs/running.md](docs/running.
 - Friends can see how long you studied with their recording.
 - You can share your recording with your other rooms (off by default). Friends there aren't told which other rooms you're in.
 - Recordings never contain audio. Speech becomes text and the audio is thrown away. Your own word list stays in your browser and is sent only along with your speech.
+- Watching your screen is off until you turn it on. The page then gets names like “youtube.com”, never titles or addresses, and sends none of it to the server or to friends.
 - Recordings are kept 7 days. Each person's latest day is kept up to 30 days, and unused rooms delete themselves after 30 days.
 - This repo is public: never commit `.dev.vars`, room links, or recordings of real people.
 

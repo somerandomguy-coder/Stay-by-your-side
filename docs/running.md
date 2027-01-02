@@ -12,11 +12,19 @@ npm run e2e        # Playwright with Chrome's fake camera and mic (starts the de
 
 | Kind | Covers |
 |---|---|
-| Unit | 4am day boundary and daylight saving, default tiles, ranks, the unlock rule, retention |
+| Unit | 4am day boundary and daylight saving, default tiles, ranks, the unlock rule, retention, what's visible on a screen, distractions and reminders |
 | Worker | Spending limits, endings, pausing while a friend is live, who stayed with you, join, PINs and the 15-minute lockout, password, creator controls, origin checks, the 6-person limit, upload limits, locked pieces, breaks, subtitles, 1st/2nd/3rd arrival, a session past 4am, the cleanup alarm, idle rooms |
-| Browser | Live video and sound between two people (a stand-in replaces Cloudflare's SFU; `REAL_SFU=1` uses the real one), study timer, looks and themes, blur, camera and mic released on Stop and removal, live video only with a friend present, join, PIN refusal, break card, recording while offline, refresh, playback, locked piece refused, subtitles and correcting them, what is still being sent after Stop, the warning before closing too early, timelapse download |
+| Browser | Live video and sound between two people (a stand-in replaces Cloudflare's SFU; `REAL_SFU=1` uses the real one), study timer, looks and themes, blur, camera and mic released on Stop and removal, live video only with a friend present, join, PIN refusal, break card, recording while offline, refresh, playback, locked piece refused, subtitles and correcting them, what is still being sent after Stop, the warning before closing too early, timelapse download, what's on your screen and the reminder, the real extension in Chromium |
 
 The fake clock exists only in the test environment (`TEST_CLOCK`), never in production. GitHub runs all three on every push and pull request.
+
+## On my screen: the extension and the Windows helper
+
+Both are packed when the site is built and offered in the room, under **On my screen**, at `/stay-extension.zip` and `/stay-helper-windows.zip`. They work with whatever address you host the site at.
+
+- To work on the extension, load the `extension` folder itself at `chrome://extensions` with Developer mode on.
+- The helper is optional. `helper/install.ps1` builds it with the C# compiler that comes with Windows and registers it for your account only. `install.ps1 -Uninstall` removes it. `StayHelper.exe --once` prints what it sees.
+- It can't be tested on GitHub's machines. Try it by hand after changing it: [docs/plans/on-screen.md](plans/on-screen.md).
 
 ## Deploy
 

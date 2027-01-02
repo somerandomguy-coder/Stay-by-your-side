@@ -1,0 +1,51 @@
+{
+  "name": {
+    "message": "Stay by your side: on screen"
+  },
+  "description": {
+    "message": "Shows your study room which sites are on your screen, so it can remind you when you drift. Nothing leaves your computer."
+  },
+  "openRoom": {
+    "message": "Open your study room in this tab, then click here again."
+  },
+  "connectHelp": {
+    "message": "Your room will see the names of the sites on your screen, like “youtube.com”. Never page titles or full addresses."
+  },
+  "connect": {
+    "message": "Connect $host$",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "connected": {
+    "message": "✓ Connected to $host$",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "onlyWhile": {
+    "message": "It looks only while you study with this turned on in the room. Nothing leaves your computer."
+  },
+  "disconnect": {
+    "message": "Disconnect"
+  },
+  "appsHelp": {
+    "message": "Use tiled windows or other apps? With the Windows helper, your room sees those too."
+  },
+  "appsButton": {
+    "message": "Also see desktop apps"
+  },
+  "appsOn": {
+    "message": "✓ Desktop apps are included."
+  },
+  "appsMissing": {
+    "message": "The Windows helper isn't installed yet. Get it in your room, under “On my screen”, then click below."
+  },
+  "appsWaiting": {
+    "message": "Desktop apps will be included once your room starts looking."
+  }
+}

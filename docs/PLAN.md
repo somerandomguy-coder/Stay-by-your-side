@@ -94,7 +94,7 @@ Phone recording, room search, text chat, Pomodoro, streaks, break music.
 | Heat and battery drain over long sessions | No live video while you're alone (step 9), plus a 3-hour test by hand |
 | Discomfort with being on camera | Blur option (step 9) |
 | Wrong study day for people in other timezones | Known limit: one timezone per room. Reconsider if a friend abroad complains. |
-| The timer keeps counting after you stop studying | Known limit: an empty chair still counts. Left alone, since policing friends isn't the point. |
+| The timer keeps counting after you stop studying | Known limit: an empty chair still counts. Left alone, since policing friends isn't the point. You can have your own screen watched, for yourself only (step 13). |
 | Streaks and leaderboards stress some people | Stay out of v1 |
 
 ## Architecture
@@ -360,6 +360,10 @@ Bugs found while reviewing the code:
 - [x] Correct a subtitle line, and keep a list of your own words.
 - [x] After Stop, see what is still being sent, and get asked before closing too early.
 - [ ] Measure Vietnamese accuracy with a real voice before trying another model.
+
+### Step 13: Know what's on your screen *(asked for 2027-01-02)*
+
+The room knows which tabs and windows can be looked at and which one is in focus, and reminds you when one of them distracts you. The research, decisions, steps and what's left are in [plans/on-screen.md](plans/on-screen.md).
 
 ### Motion-aware recording *(decided 2026-12-23: a steady 15 fps at 30 kbps, no bursts. Not built yet)*
 

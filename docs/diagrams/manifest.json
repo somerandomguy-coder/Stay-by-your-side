@@ -28,7 +28,13 @@
     "src/table/**",
     "src/theme.ts",
     "worker/env.d.ts",
-    ".github/**"
+    ".github/**",
+    ".gitattributes",
+    "extension/_locales/**",
+    "extension/popup.html",
+    "extension/icons/**",
+    "helper/*.cmd",
+    "helper/README.txt"
   ],
   "diagrams": [
     {
@@ -36,7 +42,7 @@
       "title": "System architecture",
       "type": "mermaid-flowchart",
       "file": "docs/diagrams/system-architecture.flowchart.mmd",
-      "description": "Browser parts, the Worker, the Room object, R2, Workers AI and the SFU, and how data flows between them.",
+      "description": "Browser parts, the Worker, the Room object, R2, Workers AI and the SFU, and how data flows between them. The extension and helper stay on your computer.",
       "sources": [
         "cloudflare.config.ts",
         "worker/index.ts",
@@ -48,9 +54,11 @@
         "src/camera/blur.ts",
         "worker/budget.ts",
         "worker/sharing.ts",
-        "worker/subtitles.ts"
+        "worker/subtitles.ts",
+        "extension/manifest.json",
+        "src/screen/useOnScreen.ts"
       ],
-      "sources_hash": "sha256:11c42d2313bdf1e8"
+      "sources_hash": "sha256:1e62fbc56c603104"
     },
     {
       "id": "room-data",
@@ -120,7 +128,7 @@
         "src/room/Room.tsx",
         "src/breaks/BreakScene.tsx"
       ],
-      "sources_hash": "sha256:2d4de1f6851de9c2"
+      "sources_hash": "sha256:026719dba23730ef"
     },
     {
       "id": "study-day-state",
@@ -145,7 +153,7 @@
         "shared/tiles.ts",
         "src/room/Room.tsx"
       ],
-      "sources_hash": "sha256:e4b51c63e5f16270"
+      "sources_hash": "sha256:72791b69c4b99dca"
     },
     {
       "id": "daily-cleanup",
@@ -175,7 +183,7 @@
         "src/room/ShareRooms.tsx",
         "src/room/Lines.tsx"
       ],
-      "sources_hash": "sha256:061c842486c7bc55"
+      "sources_hash": "sha256:1a4a9c42555819da"
     },
     {
       "id": "share-with-rooms",
@@ -188,6 +196,21 @@
         "src/room/ShareRooms.tsx"
       ],
       "sources_hash": "sha256:d7914dede03b2dc1"
+    },
+    {
+      "id": "on-screen",
+      "title": "What's on your screen",
+      "type": "mermaid-sequence",
+      "file": "docs/diagrams/on-screen.sequence.mmd",
+      "description": "The room page, the browser extension and the optional Windows helper: who tells whom what, and when you get a reminder.",
+      "sources": [
+        "extension/*.js",
+        "extension/manifest.json",
+        "helper/StayHelper.cs",
+        "helper/install.ps1",
+        "src/screen/**"
+      ],
+      "sources_hash": "sha256:287f6006ca807909"
     }
   ]
 }

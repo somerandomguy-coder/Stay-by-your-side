@@ -6,8 +6,10 @@
     "moduleResolution": "bundler",
     "strict": true,
     "noEmit": true,
+    "allowJs": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["vite.config.ts", "vitest.config.ts", "cloudflare.config.ts", "playwright.config.ts", "test/unit", "e2e"]
+  "include": ["vite.config.ts", "vitest.config.ts", "cloudflare.config.ts", "playwright.config.ts", "tools/zip-plugin.ts", "extension/onscreen.js", "test/unit", "e2e"]
 }

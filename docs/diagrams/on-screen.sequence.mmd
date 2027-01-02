@@ -1,0 +1,39 @@
+%% On my screen: how the room learns what you can look at, and when it reminds you
+sequenceDiagram
+    autonumber
+    actor You
+    participant Room as Room page
+    box rgba(120,160,150,0.15) Your computer only
+        participant Bridge as Extension bridge (in the page)
+        participant Ext as Extension background
+        participant Helper as Windows helper (optional)
+    end
+
+    You->>Room: Turn on "Watch my screen while I study"
+    You->>Ext: Click the icon, Connect this site
+    Ext->>Bridge: Put the bridge in that site only
+    Bridge-->>Room: ready
+
+    Note over Room,Helper: Looks only while you study (not on a break) or have the panel open
+    Room->>Bridge: watch
+    Bridge->>Ext: connect
+    opt Helper installed and allowed
+        Ext->>Helper: start
+        Helper-->>Ext: uncovered windows, top one first
+    end
+    loop Whenever a tab, a window or the focus changes
+        Ext->>Ext: Work out which windows are uncovered, and their shown tabs
+        Ext-->>Bridge: site and app names, which one is in focus, hidden sound
+        Bridge-->>Room: the same list
+    end
+
+    alt Something on your list can be looked at for 30 s
+        Room-->>You: Message on the page and a system notification, again every 5 min
+    else Only sound from a hidden tab
+        Room->>Room: On track
+    end
+
+    Room->>Bridge: rest (Stop, a break, or turned off)
+    Bridge->>Ext: disconnect
+    Ext->>Helper: stop
+    Note over Room: Nothing here is sent to the server or to friends

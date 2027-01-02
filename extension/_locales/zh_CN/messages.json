@@ -1,0 +1,51 @@
+{
+  "name": {
+    "message": "Stay by your side：屏幕内容"
+  },
+  "description": {
+    "message": "让自习室知道屏幕上有哪些网站，走神时提醒你。任何内容都不会离开你的电脑。"
+  },
+  "openRoom": {
+    "message": "请先在此标签页打开自习室，然后再点击这里。"
+  },
+  "connectHelp": {
+    "message": "自习室会看到屏幕上网站的名称，例如“youtube.com”。不会看到网页标题或完整网址。"
+  },
+  "connect": {
+    "message": "连接 $host$",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "connected": {
+    "message": "✓ 已连接 $host$",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "onlyWhile": {
+    "message": "只有在你学习并在自习室中开启此功能时才会查看。任何内容都不会离开你的电脑。"
+  },
+  "disconnect": {
+    "message": "断开连接"
+  },
+  "appsHelp": {
+    "message": "使用平铺窗口或其他应用？安装 Windows 助手后，自习室也能看到它们。"
+  },
+  "appsButton": {
+    "message": "同时查看桌面应用"
+  },
+  "appsOn": {
+    "message": "✓ 已包含桌面应用。"
+  },
+  "appsMissing": {
+    "message": "尚未安装 Windows 助手。请在自习室的“我的屏幕”中下载，然后点击下面的按钮。"
+  },
+  "appsWaiting": {
+    "message": "自习室开始查看后，就会包含桌面应用。"
+  }
+}

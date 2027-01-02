@@ -1,0 +1,2 @@
+# Windows only runs these reliably with its own line endings.
+helper/*.cmd text eol=crlf
