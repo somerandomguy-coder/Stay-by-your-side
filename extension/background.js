@@ -14,12 +14,14 @@ let timer = 0;
 // ---------- which window is on top ----------
 
 // The browser doesn't say which window covers which, so remember the order they were used in.
-chrome.windows.onFocusChanged.addListener(async (id) => {
-  if (id !== chrome.windows.WINDOW_ID_NONE) {
+// One change at a time: two at once would read the same old order, and one of them would be lost.
+let ordering = Promise.resolve();
+chrome.windows.onFocusChanged.addListener((id) => {
+  ordering = ordering.then(async () => {
+    if (id === chrome.windows.WINDOW_ID_NONE) return;
     const order = await focusOrder();
     await chrome.storage.session.set({ order: [id, ...order.filter((x) => x !== id)].slice(0, 50) });
-  }
-  soon();
+  }).catch((e) => console.error(e)).then(soon);
 });
 const focusOrder = async () => (await chrome.storage.session.get('order')).order ?? [];
 
@@ -32,7 +34,18 @@ function soon() {
   timer = setTimeout(() => void tell(), 120);
 }
 
+// One look at a time: if two overlapped, the older one could finish last and be believed.
+let looking = false, again = false;
 async function tell() {
+  if (looking) { again = true; return; }
+  looking = true;
+  try { await look(); } finally {
+    looking = false;
+    if (again) { again = false; soon(); }
+  }
+}
+
+async function look() {
   const [windows, tabs, order] = await Promise.all([
     chrome.windows.getAll({ windowTypes: ['normal', 'popup', 'app'] }), chrome.tabs.query({}), focusOrder(),
   ]);

@@ -20,6 +20,7 @@ test.beforeAll(async () => {
   writeFileSync(join(extension, 'manifest.json'), JSON.stringify(manifest));
   context = await chromium.launchPersistentContext(join(folder, 'profile'), {
     channel: 'chromium', baseURL: 'http://localhost:5199',
+    viewport: null, // or Playwright gives every new window its own size, just after the test did
     args: ['--screen-info={1600x900}', `--disable-extensions-except=${extension}`, `--load-extension=${extension}`, '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
   });
   background = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
