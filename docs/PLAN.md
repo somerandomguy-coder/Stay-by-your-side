@@ -406,6 +406,10 @@ The questions the research started from:
 
 A timelapse of everyone who studied on a day that is over, or over the whole last week, lined up by the clock. The plan, the decisions and what's left: [plans/our-days.md](plans/our-days.md).
 
+### Step 15: Screen sharing *(asked for 2027-01-03, not started)*
+
+Share a tab, a window or the full screen with friends who are live, with sound. Sharp but slow by default, with a tick for HD, and inside the same spending limits. The costs, decisions and steps are in [plans/screen-sharing.md](plans/screen-sharing.md).
+
 ### UI experiments *(done)*
 
 Five looks were tried. Original, Like Meet and Study table stayed, with buttons to switch between them, and the rest were deleted: [ui-experiments.md](ui-experiments.md).
