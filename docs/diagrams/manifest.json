@@ -58,7 +58,7 @@
         "extension/manifest.json",
         "src/screen/useOnScreen.ts"
       ],
-      "sources_hash": "sha256:bc5eb44ac3d7836e"
+      "sources_hash": "sha256:6bb946d7e1d11af3"
     },
     {
       "id": "room-data",

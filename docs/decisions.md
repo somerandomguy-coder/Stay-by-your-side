@@ -18,6 +18,12 @@ Active time is written only when someone's state changes (camera on or off, brea
 
 With 6 people in a mesh, each laptop would upload its camera 5 times for up to 10 hours, which means battery, heat and bandwidth. Through Cloudflare's Realtime SFU, each person uploads once (360p, 15 fps, at most 300 kbps) and the SFU fans it out. The Worker passes SFU requests through only for members of the room, so the SFU secret never reaches a browser. Nothing is sent while nobody else is in the room: most study time is solo, so that is where the battery and bandwidth go. It stops 15 seconds after the last friend leaves, so a page refresh doesn't interrupt it. The SFU drops a silent track after 30 seconds, so a break unpublishes the camera and coming back publishes a new track.
 
+### One connection for every picture and sound
+
+Until 2 January 2027 all of a page's live video shared one connection. The first track on a shared connection carries the rest. When the friend behind that track left, the SFU dropped the whole connection, including your own camera, and the browser still showed it as connected. `partytracks` then kept asking on a dead connection ("410 session_error"), and everyone's live video stayed black until they all refreshed. With two people the connection closes by itself when one leaves, so this only showed up with three, and only if you joined before you turned your camera on.
+
+Now each track has its own connection, so closing one can't touch another, and a track that brings nothing for 20 seconds starts over on a new one. It costs a few more connections per person (2 for yourself, up to 2 per friend), not more video. `e2e/live.spec.ts` covers it with a stand-in that drops connections the same way.
+
 ## How the unlock rule works
 
 The room object tracks each person's `active_ms` for the day: connected, camera on, not on a break. When you first see a friend's recording, the server saves your current `active_ms` as that view's starting point (`base_active_ms`). From then on:

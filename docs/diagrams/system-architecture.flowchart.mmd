@@ -35,7 +35,7 @@ flowchart LR
     room -->|"transcribe (twice with a word list), audio discarded"| ai
     livec <-->|"/live/* after membership check"| worker
     worker -->|"SFU secret stays here"| sfu
-    livec <-->|WebRTC media| sfu
+    livec <-->|"WebRTC media: one connection per picture or sound"| sfu
 
     classDef store fill:#eef4ff,stroke:#5b7fbf
     class queue,room,r2 store

@@ -285,6 +285,7 @@ You'll study with the tab hidden behind other windows, where browsers slow pages
 - [x] Publish and receive camera and mic, tested between two browsers with a stand-in for the SFU (`e2e/live.spec.ts`).
 - [x] Swap a recording for live video when a friend arrives, and back when they leave.
 - [x] One command that creates the SFU app and stores its secret without showing it.
+- [x] Three people through Cloudflare's real SFU, one of them leaving, taking a break and coming back (3 January 2027, by script).
 - [ ] The same test through Cloudflare's real SFU (`REAL_SFU=1 npx playwright test e2e/live.spec.ts`).
 
 **Done when:** three real devices on at least two networks stay connected for 30 minutes while still recording.
