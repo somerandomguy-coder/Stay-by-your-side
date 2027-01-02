@@ -21,7 +21,7 @@ import { FullBar, LanguageSelect, LookPicker, roomLink, TablePicker, ThemeSelect
 import { CompanyList, CompanyNote } from './Company';
 import { savedLook, savedTable, saveLook, saveTable, type Look } from './layout';
 import { Lines, myWords } from './Lines';
-import { isWorking, SendingNote, useLeaveWarning, workText, type Work } from './Sending';
+import { badgeText, isWorking, SendingNote, useLeaveWarning, type Work } from './Sending';
 import { ShareRooms } from './ShareRooms';
 import { ME, Stage, type Person } from './Stage';
 import { StudyTimer } from './StudyTimer';
@@ -293,7 +293,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
     }
     add(
       <ReelTile key={'r' + key} roomId={room.id} memberId={m.id} dayKey={tile.dayKey} name={m.name} label={labelFor(tile.dayKey)}
-        isAdvancing={advancing} waitingText={t('waiting')} removeText={t('remove')}
+        isAdvancing={advancing} waitingText={t('waiting')} stillText={(why) => (why === 'caught-up' ? t('caughtUp', { name: m.name }) : t('playsWhileStudying'))} removeText={t('remove')}
         endNote={t('theyWillKnow', { name: m.name })}
         endText={(name, total) => t('finishedAfter', { name, time: duration(total) })}
         onRemove={() => void api.setView(room.id, m.id, tile.dayKey, 'remove')}
@@ -311,7 +311,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
           {mine.rank && hasCamera && <span className="badge rank">{t('rank', { n: ordinal(mine.rank) })}</span>}
           {micOn && recordingNow && <span className="badge notice">🎤 {t('subtitlesSaved')}</span>}
           {studying && !onBreak && <ScreenBadge watch={screenWatch} t={t} onClick={() => setPanel(panel === 'screen' ? 'none' : 'screen')} />}
-          {(studying || !stopped) && workText(work, t) && <span className="badge muted">{workText(work, t)}</span>}
+          {(studying || !stopped) && badgeText(work, studying, t) && <span className="badge muted">{badgeText(work, studying, t)}</span>}
         </div>
         {look === 'table' && <TablePicker table={table} t={t} onChange={(next) => { saveTable(next); setTable(next); }} />}
         <LookPicker look={look} t={t} onChange={(next) => { saveLook(next); setLook(next); }} />

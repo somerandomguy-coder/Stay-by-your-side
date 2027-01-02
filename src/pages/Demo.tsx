@@ -52,6 +52,6 @@ function DemoTile({ roomId, reel, endText }: { roomId: string; reel: DemoReel; e
   }, [roomId, reel]);
   return (
     <ReelTile roomId={roomId} memberId={reel.memberId} dayKey={reel.dayKey} name={reel.name} label={`${SPEED}×`}
-      isAdvancing={() => true} endText={endText} waitingText="" preload={preload} speed={SPEED} />
+      isAdvancing={() => true} endText={endText} waitingText="" stillText={() => ''} preload={preload} speed={SPEED} />
   );
 }

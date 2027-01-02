@@ -12,6 +12,7 @@ export interface ReelTileProps {
   endText: (name: string, totalMs: number) => string;
   endNote?: string;
   waitingText: string;
+  stillText: (why: 'not-studying' | 'caught-up') => string;
   onRemove?: () => void;
   removeText?: string;
   preload?: { pieces: ReleasedPiece[]; source: ReelSource }; // demo room
@@ -21,7 +22,7 @@ export interface ReelTileProps {
 
 export function ReelTile(p: ReelTileProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [view, setView] = useState<ReelView>({ positionMs: 0, ended: false, totalMs: null, line: null, waiting: true });
+  const [view, setView] = useState<ReelView>({ positionMs: 0, ended: false, totalMs: null, line: null, waiting: true, still: null });
   const advancing = useRef(p.isAdvancing);
   advancing.current = p.isAdvancing;
   const onProgress = useRef(p.onProgress);
@@ -33,7 +34,7 @@ export function ReelTile(p: ReelTileProps) {
     const player = new ReelPlayer(source, canvas.current!, () => advancing.current(), (v) => {
       onProgress.current?.(v);
       // Re-render only when something visible changes.
-      const key = `${v.ended}|${v.line?.id}|${v.waiting}|${v.totalMs}`;
+      const key = `${v.ended}|${v.line?.id}|${v.waiting}|${v.still}|${v.totalMs}`;
       if (key !== last) { last = key; setView(v); }
     }, p.speed ?? 1);
     if (p.preload) player.preload(p.preload.pieces, true);
@@ -49,7 +50,8 @@ export function ReelTile(p: ReelTileProps) {
         {p.onRemove && <button className="tile-remove" onClick={p.onRemove} title={p.removeText}>×</button>}
       </div>
       {view.waiting && !view.ended && <div className="tile-center muted">{p.waitingText}</div>}
-      {view.line && !view.ended && <div className="subtitle">{view.line.text}</div>}
+      {view.still && <div className="still">{p.stillText(view.still)}</div>}
+      {view.line && !view.ended && !view.still && <div className="subtitle">{view.line.text}</div>}
       {view.ended && view.totalMs !== null && <div className="ending">{p.endText(p.name, view.totalMs)}{p.endNote && <small>{p.endNote}</small>}</div>}
     </div>
   );

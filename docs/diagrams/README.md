@@ -272,6 +272,7 @@ sequenceDiagram
         alt accepted
             R->>S: put rooms/room/member/day/piece.mp4
             R->>R: start_ms = recorded_ms, at = now - age, rank after the first minute
+            R->>R: Whoever had watched past the old end is moved back to it
             R-->>P: 200 {startMs}
             P->>Q: remove piece
             R->>R: queue a copy for each other room you share with (see share-with-rooms)
@@ -322,10 +323,11 @@ sequenceDiagram
     end
     T->>T: Read forward to the viewer's position with one decoder per piece, draw the frame (older 1 fps recordings cross-fade), show the current line
     opt viewer pauses or takes a break
-        Note over T,R: active_ms stops, so the recording stops too
+        Note over T,R: active_ms stops, so the recording stops too, and the tile says "Plays while you study"
     end
     opt the friend comes back live
         Note over T,R: paused_at_ms is set, and their live video takes the tile. When they leave, the recording continues from the same moment.
+        Note over T,R: Already seen all of it? The first new piece moves the position back to the old end, so the new part plays too.
     end
     opt final piece reached, 2 min or more after the friend stopped
         T->>V: Last frame stays: "Linh finished after 4h. Linh will know you stayed."

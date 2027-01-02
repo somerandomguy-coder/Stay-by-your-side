@@ -30,6 +30,8 @@ interface Loaded { piece: ReleasedPiece; input: Input; sink: VideoSampleSink }
 // Recordings made before 15 fps have 1 frame per second. Those fade from one picture to the next.
 const SLOW_FRAME_S = 0.5;
 const FADE_MS = 600;
+/** New pieces are asked for every 4 seconds near the end, so this long past it there really is nothing more yet. */
+const CAUGHT_UP_MS = 6000;
 
 /**
  * Reads forward through one piece with a single decoder. A piece has one keyframe, at its start, so
@@ -79,6 +81,7 @@ export interface ReelView {
   totalMs: number | null; // known only once the end is reached
   line: { id: number; text: string } | null;
   waiting: boolean; // no frame unlocked yet
+  still: 'not-studying' | 'caught-up' | null; // why the picture isn't moving
 }
 
 export class ReelPlayer {
@@ -201,7 +204,8 @@ export class ReelPlayer {
     if (!this.end && now - this.lastPoll > wait) void this.poll();
 
     const current = this.pieces.find((p) => pos >= p.startMs && pos < p.startMs + p.durationMs) ?? (ended ? last : this.lastBefore(pos));
-    this.onView({ positionMs: pos, ended, totalMs, line: this.lineAt(pos), waiting: !current });
+    this.onView({ positionMs: pos, ended, totalMs, line: this.lineAt(pos), waiting: !current,
+      still: ended || !current ? null : !this.isAdvancing() ? 'not-studying' : !this.end && pos > loadedEnd + CAUGHT_UP_MS ? 'caught-up' : null });
     if (!current || this.drawing) return;
     const next = this.pieces[this.pieces.indexOf(current) + 1];
     if (next) void this.load(next); // fetch ahead

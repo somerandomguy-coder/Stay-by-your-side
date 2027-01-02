@@ -38,6 +38,8 @@ The 2-minute look-ahead lets playback stay smooth. The final piece waits until y
 
 While a friend is live, their video takes the place of their recording. The server notes your active time at that moment (`paused_at_ms`) and shifts the starting point when they leave, so the recording continues from the same moment instead of skipping ahead.
 
+If you had already seen all of it and studied on, your position is moved back to the old end as soon as something new is added (`holdAtEnd`). Before 3 January 2027 the new part counted as seen. Friends who came and went all evening then left you with their last picture, which looked like a broken player. A recording that isn't moving now says why: "Plays while you study", or "That's everything Linh has recorded so far".
+
 A recording counts as finished 2 minutes after its owner stops, not immediately: that covers a reconnect and the last upload. A break doesn't finish it.
 
 ## Why the room tells you who stayed

@@ -26,10 +26,11 @@ sequenceDiagram
     end
     T->>T: Read forward to the viewer's position with one decoder per piece, draw the frame (older 1 fps recordings cross-fade), show the current line
     opt viewer pauses or takes a break
-        Note over T,R: active_ms stops, so the recording stops too
+        Note over T,R: active_ms stops, so the recording stops too, and the tile says "Plays while you study"
     end
     opt the friend comes back live
         Note over T,R: paused_at_ms is set, and their live video takes the tile. When they leave, the recording continues from the same moment.
+        Note over T,R: Already seen all of it? The first new piece moves the position back to the old end, so the new part plays too.
     end
     opt final piece reached, 2 min or more after the friend stopped
         T->>V: Last frame stays: "Linh finished after 4h. Linh will know you stayed."

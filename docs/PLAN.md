@@ -47,6 +47,7 @@ You can't upload a video, and you can't skip ahead in one. The only way to see h
 - A recording starts at its minute 0 when you start studying or add it.
 - It plays at real speed. There is no seek bar, no speed control and no display of the total length.
 - When it ends, the last frame stays up with "Linh finished after 4h".
+- If Linh comes back and records more, it plays on from where you had got to, and it says so when there is nothing more yet.
 - Only time with your camera on and not on break moves recordings forward.
 - People without a camera can watch live friends, but get no badge and unlock nothing.
 
@@ -342,6 +343,8 @@ Bugs found while reviewing the code:
 - [x] If you caught up just as a friend finished, the ending never appeared.
 - [x] The first person lost all their recordings as soon as anyone else arrived.
 - [x] A recording skipped ahead by however long that friend had been live.
+- [x] A friend who came back after you had seen all of their recording left a still picture when they went again. What they add now plays from its start.
+- [x] Notes about sending a minute or writing a subtitle came and went at the top of the page while you studied, and moved it in a small window. Now only trouble is shown there.
 - [x] The camera stayed on after Stop, and after being removed from the room.
 - [x] Subtitles drifted from the video after a reconnect or time offline.
 - [x] Six friends on a heavy day would have used about 11 times the free plan's daily database reads, which stops the site. Now about a fifth of it, with a test.

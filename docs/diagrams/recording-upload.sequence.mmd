@@ -29,6 +29,7 @@ sequenceDiagram
         alt accepted
             R->>S: put rooms/room/member/day/piece.mp4
             R->>R: start_ms = recorded_ms, at = now - age, rank after the first minute
+            R->>R: Whoever had watched past the old end is moved back to it
             R-->>P: 200 {startMs}
             P->>Q: remove piece
             R->>R: queue a copy for each other room you share with (see share-with-rooms)

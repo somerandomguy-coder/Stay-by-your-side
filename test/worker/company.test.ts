@@ -87,6 +87,30 @@ describe('a friend who comes back live', () => {
     await s.close();
   });
 
+  it('plays what they add, also for someone who had already seen everything', async () => {
+    const { roomId, owner } = await createRoom();
+    const linh = await Socket.open(roomId, owner);
+    const linhId = linh.last.me.id;
+    await study(roomId, linh, owner, 0, 3, 'one');
+    await pressStop(linh);
+    const an = await join(roomId, 'An');
+    const s = await Socket.open(roomId, an.cookie);
+    await s.study();
+    await next(roomId, an.cookie, linhId, DAY);
+    await setClock(roomId, at(40)); // An studies on, long after the 3 minutes are over
+    expect((await next(roomId, an.cookie, linhId, DAY)).end).toBe(true);
+
+    await study(roomId, linh, owner, 40, 5, 'two'); // Linh is back for 5 minutes
+    await pressStop(linh);
+    const r = await next(roomId, an.cookie, linhId, DAY, 3 * MIN);
+    expect(r).toMatchObject({ unlockedMs: 3 * MIN, end: false });
+    expect(r.pieces.map((p) => p.id)).toEqual(['two-0-piece', 'two-1-piece', 'two-2-piece']);
+    await setClock(roomId, at(47));
+    expect((await next(roomId, an.cookie, linhId, DAY)).unlockedMs).toBe(5 * MIN); // and moves on as An studies
+    await s.close();
+    await linh.close();
+  });
+
   it('keeps the first arrival’s other recordings on screen', async () => {
     const y = T0 - 24 * 60 * MIN;
     const { roomId, owner } = await createRoom({ at: y });

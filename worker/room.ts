@@ -433,6 +433,20 @@ export class Room extends DurableObject<Env> {
     }
   }
 
+  /**
+   * A recording that had ended at `endMs` just got longer. Whoever had seen all of it and studied on
+   * continues from there. Otherwise the new part would count as seen, and they'd only get its last picture.
+   */
+  private holdAtEnd(memberId: string, day: string, endMs: number) {
+    for (const v of this.all<ViewRow>(`SELECT * FROM view WHERE member_id = ? AND day_key = ?`, memberId, day)) {
+      const active = this.activeNow(v.viewer_id, this.now());
+      const past = unlockedMs(active.activeMs, v.base_active_ms, v.paused_at_ms) - endMs;
+      if (active.day !== v.viewer_day || past <= 0) continue;
+      this.sql.exec(`UPDATE view SET base_active_ms = base_active_ms + ? WHERE viewer_id = ? AND viewer_day = ? AND member_id = ? AND day_key = ?`,
+        past, v.viewer_id, v.viewer_day, memberId, day);
+    }
+  }
+
   private online(memberId: string) {
     return this.ctx.getWebSockets(memberId).length > 0;
   }
@@ -652,6 +666,7 @@ export class Room extends DurableObject<Env> {
     const recorded = startMs + input.durationMs;
     this.sql.exec(`INSERT INTO piece (id, member_id, day_key, start_ms, duration_ms, r2_key, codec, bytes, source, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       input.pieceId, memberId, input.dayKey, startMs, input.durationMs, key, input.codec, input.body.byteLength, input.source, Math.round(Math.max(input.at, day.started_at)));
+    this.holdAtEnd(memberId, input.dayKey, startMs);
     let rank = day.rank;
     if (rank === null && recorded >= MIN_DAY_MS) {
       rank = nextRank(this.all<{ rank: number | null }>(`SELECT rank FROM study_day WHERE day_key = ?`, input.dayKey).map((x) => x.rank));

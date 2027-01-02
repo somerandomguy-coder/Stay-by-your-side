@@ -34,10 +34,21 @@ test('says what is still being sent, and warns before closing too early', async 
   await page.getByRole('button', { name: 'My recording' }).click();
   await page.getByText('Words it should know').click();
   await page.locator('.words textarea').fill('speech = Tailscale');
+  // While you study, the top of the page stays as it is: no notes that come and go with every minute or sentence.
+  await page.evaluate(() => {
+    const w = window as unknown as { badges: string[] }, top = document.querySelector('.badges')!;
+    w.badges = [];
+    new MutationObserver(() => w.badges.push(top.textContent!)).observe(top, { subtree: true, childList: true, characterData: true });
+  });
   await page.getByRole('button', { name: 'mic on' }).click();
   await page.waitForTimeout(6000);
   await page.getByRole('button', { name: 'mic off' }).click();
   await expect(page.locator('.line .grow').first()).toContainText('of Tailscale'); // appears while the panel is open
+  await page.getByRole('button', { name: 'Take a break' }).click(); // sends what was recorded so far, and it's held back
+  await expect.poll(() => held.length).toBe(1);
+  const badges = await page.evaluate(() => (window as unknown as { badges: string[] }).badges);
+  expect(badges.join()).toContain('Subtitles are being saved');
+  expect(badges.filter((x) => /Writing|Sending|Saving the last/.test(x))).toEqual([]);
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
 
   // The last part is held back on its way out.

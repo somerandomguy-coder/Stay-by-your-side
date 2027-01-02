@@ -14,14 +14,23 @@ export interface Work {
 /** Would keeping the tab open help? Not while uploads are stuck: those pieces are safe here and go later. */
 export const isWorking = (w: Work) => w.saving || w.words > 0 || (w.upload.pending > 0 && !w.upload.stuck);
 
-export function workText({ saving, upload, words }: Work, t: T): string | null {
-  if (saving) return t('savingLast');
+function workText({ saving, upload, words }: Work, t: T): string | null {
+  if (saving || (words > 0 && !upload.pending)) return t('savingLast');
   if (upload.pending > 0) {
     if (upload.full) return t('storageFull');
     if (upload.offline) return t('offline');
     return upload.stuck ? t('sendLater', { n: upload.pending }) : t('uploading', { n: upload.pending });
   }
-  return words > 0 ? t('writingLines') : null;
+  return null;
+}
+
+/**
+ * At the top of the page. While you study only trouble is worth a word: a minute is sent and a sentence is
+ * turned into a subtitle all the time, and a note that comes and goes moves the page, most of all in a small window.
+ */
+export function badgeText(work: Work, studying: boolean, t: T): string | null {
+  const { pending, full, offline, stuck } = work.upload;
+  return studying && !(pending > 0 && (full || offline || stuck)) ? null : workText({ ...work, saving: work.saving && !studying }, t);
 }
 
 /** After you stop: what is still going out, then a clear "you can close this". */
