@@ -1,6 +1,6 @@
 # Motion-aware recording: research notes
 
-Started 2026-12-20. Decided 2026-12-23. Nothing here is built yet.
+Started 2026-12-20. Decided 2026-12-23. The steady 15 fps was built on 2026-12-30 and went live on 2027-01-02.
 
 The idea: take more frames when something happens and hold still when nothing does.
 
@@ -35,6 +35,21 @@ A steady higher rate improves every moment instead of a few, and needs no detect
 **Also tried, not for now:**
 - **Video textures** (Schödl et al. 2000): loop a short clip so it plays for longer. It works on calm stretches, but it's made-up footage.
 - **Sending head pose instead of pictures** (face-vid2vid, via LivePortrait): the motion data is tiny, about 7–21 MB per 10 hours. But it only redraws the face, from one picture: body and room stay frozen. It failed on a side-on webcam (22 dB), needs a GPU to play, and its face-detection models are licensed for non-commercial use only.
+
+### Checked in Chrome, 2026-12-30
+
+One minute of real webcam footage, encoded by Chrome on Windows with the app's settings. The footage is the step 0 clip file: 10 fps clips of 3 seconds joined together, so it has a jump every 3 seconds, which real studying doesn't.
+
+| Rate | Chrome's default encoder | Software encoder |
+|---|---|---|
+| 1 fps | 130 MB per 10 h | 141 MB |
+| 5 fps | 138 MB | 148 MB |
+| 10 fps | 140 MB | 165 MB |
+| **15 fps** | **142 MB** | 180 MB |
+
+A minute was at most 292 KB, far under the 2 MB limit. The default encoder stays under 150 MB. A browser that falls back to software may go over it. Chrome decoded about 6,000 frames a second, so decoding a 10-hour day for the timelapse should take about 90 seconds, plus downloads.
+
+**A real session, 2026-12-31:** 168 minutes in Chrome came to 39 MB, about 139 MB per 10 hours, with no gaps, about 15 fps in every piece, and at most 0.24 MB a minute. Battery and heat on a laptop are still unmeasured, because that PC has no battery.
 
 ### Before shipping 15 fps
 - **Measure the real encoder.** x264 stood in for WebCodecs. Browser and hardware H.264 encoders are often worse than x264 at very low bitrates: they can overshoot the cap or look blockier. Record an hour in Chrome at 15 fps and 30 kbps and check that it stays under 150 MB per 10 hours and 2 MB per piece, and how sudden movement looks. If it fails, try 10, then 5.

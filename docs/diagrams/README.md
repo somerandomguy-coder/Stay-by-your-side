@@ -13,7 +13,7 @@ Browser parts, the Worker, the Room object, R2, Workers AI and the SFU, and how 
 flowchart LR
     subgraph browser [Browser]
         ui[React UI]
-        rec[[Recorder worker: 1 fps, 1-minute MP4 pieces]]
+        rec[[Recorder worker: 15 fps, 1-minute MP4 pieces]]
         queue[(IndexedDB upload queue)]
         play[Playback: decode + cross-fade]
         speech[Voice detector: 16 kHz WAV clips]
@@ -33,7 +33,7 @@ flowchart LR
     end
 
     helper -->|"native messaging"| ext
-    ext -->|"stays in the page, never sent on"| ui
+    ext -->|"names stay in the page; the room hears only: drifted or not"| ui
     ui <-->|"WebSocket: presence, state"| worker
     worker <-->|"one object per room"| room
     blur --> livec
@@ -225,7 +225,7 @@ sequenceDiagram
         R-->>B: room state (members, tiles, my active time)
     end
     loop on every change
-        B->>R: state {camera, onBreak, status, mic, recorder, tracks}
+        B->>R: state {camera, onBreak, status, mic, drifted, recorder, tracks}
         R->>R: Update presence and active_ms
         R-)B: fresh state for each person
     end
@@ -254,7 +254,7 @@ sequenceDiagram
     loop while camera on and not on a break
         C->>K: frames (about 15 fps)
         K->>K: Blur the whole frame if the person chose to
-        K->>K: Keep 1 per second of active time, encode H.264 (VP8/VP9 fallback)
+        K->>K: Keep 15 per second of active time, encode at 30 kbps as H.264 (VP8/VP9 fallback)
     end
     alt 60 s of active time, or a break or stop
         K->>Q: Finished MP4 piece {id, dayKey, duration}
@@ -317,7 +317,7 @@ sequenceDiagram
     else locked or missing
         R-->>T: 404 not_yet (same answer either way)
     end
-    T->>T: Draw the frame at the viewer's position, cross-fade, show the current line
+    T->>T: Read forward to the viewer's position with one decoder per piece, draw the frame (older 1 fps recordings cross-fade), show the current line
     opt viewer pauses or takes a break
         Note over T,R: active_ms stops, so the recording stops too
     end
@@ -479,7 +479,7 @@ flowchart LR
         words[Keep a list of own words for subtitles]
         share[Share own recording with own other rooms]
         lang[Pick own language]
-        screen[See what's on own screen, and get reminded of distractions]
+        screen[See what's on own screen, get reminded of distractions, choose if friends see that you drifted]
         admin[Reset PINs, remove people, delete room, make demo]
         demo[Watch demo recordings sped up, no camera]
     end
@@ -565,6 +565,8 @@ sequenceDiagram
     autonumber
     actor You
     participant Room as Room page
+    participant Server as Room server
+    participant Friend as Friends in the room
     box rgba(120,160,150,0.15) Your computer only
         participant Bridge as Extension bridge (in the page)
         participant Ext as Extension background
@@ -591,6 +593,11 @@ sequenceDiagram
 
     alt Something on your list can be looked at for 30 s
         Room-->>You: Message on the page and a system notification, again every 5 min
+        opt Friends may see it (on unless you switch it off)
+            Room->>Server: drifted: yes, never to what
+            Server-->>Friend: Mark on your picture
+        end
+        Note over Room,Friend: Sends "no" once it's out of view
     else Only sound from a hidden tab
         Room->>Room: On track
     end
@@ -598,5 +605,5 @@ sequenceDiagram
     Room->>Bridge: rest (Stop, a break, or turned off)
     Bridge->>Ext: disconnect
     Ext->>Helper: stop
-    Note over Room: Nothing here is sent to the server or to friends
+    Note over Room: Site and app names never leave this page
 ```

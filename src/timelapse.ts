@@ -8,9 +8,21 @@ const OUT_FPS = 30;
 const MAX_SECONDS = 240;
 const STALLED_MS = 30_000;
 
-/** Keep every `step`th frame so the result lasts at most 4 minutes (about 1-4 minutes for 0.5h-10h days). */
-export function timelapseStep(totalFrames: number) {
-  return Math.max(1, Math.ceil(totalFrames / (OUT_FPS * MAX_SECONDS)));
+/**
+ * Which moments to show, as seconds into each piece: one every whole number of seconds, spread evenly
+ * over the day, so the result lasts at most 4 minutes (about 1-4 minutes for 0.5h-10h days). It goes by
+ * time, not by counting frames, because older recordings have 1 frame per second and newer ones 15.
+ */
+export function timelapseMoments(durationsMs: number[]): number[][] {
+  const totalS = durationsMs.reduce((n, d) => n + d, 0) / 1000;
+  const step = Math.max(1, Math.ceil(totalS / (OUT_FPS * MAX_SECONDS)));
+  let startS = 0, next = 0;
+  return durationsMs.map((d) => {
+    const at: number[] = [];
+    for (; next < startS + d / 1000; next += step) at.push(next - startS);
+    startS += d / 1000;
+    return at;
+  });
 }
 
 /**
@@ -37,8 +49,7 @@ async function encode(roomId: string, dayKey: string, hardwareAcceleration: 'no-
   const res = await fetch(`/api/rooms/${roomId}/my/${dayKey}/pieces`, { credentials: 'same-origin' });
   const { pieces } = (await res.json()) as { pieces: { id: string; durationMs: number }[] };
   if (!pieces.length) throw new Error('Nothing recorded that day.');
-  const totalFrames = pieces.reduce((n, p) => n + Math.round(p.durationMs / 1000), 0);
-  const step = timelapseStep(totalFrames);
+  const moments = timelapseMoments(pieces.map((p) => p.durationMs));
 
   const codec = (await getFirstEncodableVideoCodec(['avc', 'vp9', 'vp8'], { width: 640, height: 360 })) ?? 'avc';
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() });
@@ -46,21 +57,21 @@ async function encode(roomId: string, dayKey: string, hardwareAcceleration: 'no-
   output.addVideoTrack(source, { frameRate: OUT_FPS });
   await output.start();
 
-  let seen = 0, written = 0;
+  let written = 0;
   signal.addEventListener('abort', () => { if (output.state !== 'finalized') void output.cancel().catch(() => {}); });
   for (let i = 0; i < pieces.length; i++) {
     signal.throwIfAborted();
+    if (!moments[i].length) continue; // a piece shorter than the step
     const bytes = await (await fetch(`/api/rooms/${roomId}/pieces/${pieces[i].id}`, { credentials: 'same-origin' })).arrayBuffer();
     const input = new Input({ source: new BufferSource(bytes), formats: ALL_FORMATS });
     const track = await input.getPrimaryVideoTrack();
     if (track) {
-      for await (const sample of new VideoSampleSink(track).samples()) {
-        if (seen++ % step === 0) {
+      for await (const sample of new VideoSampleSink(track).samplesAtTimestamps(moments[i])) {
+        if (sample) {
           const s = new VideoSample(sample.toVideoFrame(), { timestamp: written / OUT_FPS, duration: 1 / OUT_FPS });
-          try { await source.add(s); } finally { s.close(); }
+          try { await source.add(s); } finally { s.close(); sample.close(); }
           written++;
         }
-        sample.close();
         signal.throwIfAborted();
         alive();
       }

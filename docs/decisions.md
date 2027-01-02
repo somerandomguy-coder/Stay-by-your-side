@@ -1,8 +1,8 @@
 # Decision notes
 
-## Why 1 frame per second
+## Why 15 frames per second at 30 kbps
 
-The product needs a recording that runs for 10 hours, plays at real speed, and costs almost nothing to store. Studying is mostly sitting still, so motion between frames adds little. With a cross-fade between frames, 1 fps looks calm rather than jumpy.
+The product needs a recording that runs for 10 hours, plays at real speed, and costs almost nothing to store. The bitrate sets the size, not the frame rate, so 15 fps at 30 kbps costs about the same as 1 fps and looks far smoother. Each frame is a little softer, and a sudden big movement can turn blocky for a moment. The first version recorded 1 fps with a cross-fade; those recordings still play that way. The comparison, including why motion-triggered bursts were dropped, is in [motion-research.md](motion-research.md).
 
 Step 0 measured it on a real camera in Chrome, with the tab hidden or minimized for 19 of 30 minutes. The longest gap was 1.1 seconds, so hidden tabs don't stop the recording, and the WebRTC workaround isn't needed. At 50 kbps a 10-hour day came to about 211 MB, over the 150 MB budget, so the app records at 30 kbps (about 127 MB). One frame every 5 seconds is much smaller (14 MB) but loses the feeling of someone being there. A 3-second clip every 30 seconds (103 MB) looks lively, but it doesn't fit real-speed playback: each clip would be followed by 27 seconds of stillness.
 

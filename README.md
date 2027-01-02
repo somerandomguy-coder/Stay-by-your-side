@@ -6,7 +6,7 @@ A study room for a few friends where nobody studies alone, even if you're all th
 
 *The real app. The cats are drawings standing in for cameras, because my friends didn't sign up to be in a README.*
 
-- **It films you at 1 frame a second while you study.** No sound, and about 127 MB for 10 hours.
+- **It films you at 15 frames a second while you study.** No sound, and about 140 MB for 10 hours.
 - **Friends who come later see you next to them,** playing at real speed.
 - **No skipping ahead.** To see how a friend's session ended, you study as long as they did.
 - **If you're both there, it can be live video** (a bit of extra setup). In recordings, talking becomes subtitles and the sound is thrown away.
@@ -16,7 +16,7 @@ A study room for a few friends where nobody studies alone, even if you're all th
 
 ```mermaid
 flowchart TD
-    you([You study on camera]) --> rec[1 frame a second, in 1-minute pieces]
+    you([You study on camera]) --> rec[15 frames a second, in 1-minute pieces]
     rec --> store[(Private storage)]
     store --> lock{Has your friend studied that long?}
     lock -- yes --> play([They see the next minute])

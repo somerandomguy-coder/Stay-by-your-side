@@ -2,7 +2,7 @@
 flowchart LR
     subgraph browser [Browser]
         ui[React UI]
-        rec[[Recorder worker: 1 fps, 1-minute MP4 pieces]]
+        rec[[Recorder worker: 15 fps, 1-minute MP4 pieces]]
         queue[(IndexedDB upload queue)]
         play[Playback: decode + cross-fade]
         speech[Voice detector: 16 kHz WAV clips]

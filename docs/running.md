@@ -58,7 +58,8 @@ Create a room, study in it with your own camera (only your own footage), then op
 |---|---|
 | 30-minute test, 19.4 minutes of it with the tab hidden or minimized | no gap over 1.1 s in the 1 fps recording |
 | 1 fps at 50 kbps | 10.6 MB per 30 min, about 211 MB per 10 h |
-| 1 fps at 30 kbps (the app's setting) | about 127 MB per 10 h, by the same measurement |
+| 1 fps at 30 kbps (the app's setting until January 2027) | about 127 MB per 10 h, by the same measurement |
+| 15 fps at 30 kbps (the app's setting) | about 139 MB per 10 h: 168 minutes of real studying, no gaps, largest minute 0.24 MB |
 | 1 frame every 5 s | about 14 MB per 10 h |
 | 3 s clip every 30 s | about 103 MB per 10 h |
 
