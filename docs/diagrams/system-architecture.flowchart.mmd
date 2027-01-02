@@ -5,6 +5,7 @@ flowchart LR
         rec[[Recorder worker: 15 fps, 1-minute MP4 pieces]]
         queue[(IndexedDB upload queue)]
         play[Playback: decode + cross-fade]
+        days[Our days: one picture a minute of everyone, once a day is over]
         speech[Voice detector: 16 kHz WAV clips]
         blur[Optional whole-picture blur]
         livec[partytracks client]
@@ -28,6 +29,7 @@ flowchart LR
     blur --> livec
     rec --> queue -->|"PUT piece, in order"| worker
     play -->|"GET next unlocked pieces"| worker
+    days -->|"GET who was there when, and first pictures"| worker
     speech -->|"POST clip + your own words"| worker
     room <-->|"reserve before spending"| budget
     room -->|"copy a recording to your other rooms"| room

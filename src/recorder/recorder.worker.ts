@@ -16,7 +16,7 @@ export type RecorderIn =
 
 export type RecorderOut =
   | { type: 'ready'; codec: string }
-  | { type: 'piece'; id: string; durationMs: number; codec: string; bytes: ArrayBuffer }
+  | { type: 'piece'; id: string; startedAt: number; durationMs: number; codec: string; bytes: ArrayBuffer }
   | { type: 'tick'; activeMs: number; framesInPiece: number; pieceMs: number }
   | { type: 'stopped' }
   | { type: 'flushed' } // everything recorded before a pause or stop has been handed over
@@ -37,7 +37,7 @@ let runningSince = 0; // performance.now() when the current active stretch began
 let nextFrameAt = 0;
 let lastTickAt = -Infinity;
 let waitingFrames = 0;
-let piece: { output: Output; source: VideoSampleSource; startActiveMs: number; frames: number } | null = null;
+let piece: { output: Output; source: VideoSampleSource; startActiveMs: number; startedAt: number; frames: number } | null = null;
 // Frames, pauses and stops run one at a time, so a piece is never finished while a frame is being added.
 let queue: Promise<unknown> = Promise.resolve();
 const serial = <T>(fn: () => Promise<T>) => (queue = queue.then(fn, fn)) as Promise<T>;
@@ -142,7 +142,7 @@ async function startPiece(startActiveMs: number) {
   });
   output.addVideoTrack(source, { frameRate: RECORD_FPS });
   await output.start();
-  piece = { output, source, startActiveMs, frames: 0 };
+  piece = { output, source, startActiveMs, startedAt: Date.now(), frames: 0 };
 }
 
 async function finishPiece(endActiveMs = activeNow()) {
@@ -153,5 +153,5 @@ async function finishPiece(endActiveMs = activeNow()) {
   await p.output.finalize();
   const bytes = (p.output.target as BufferTarget).buffer!;
   const durationMs = Math.max(1, Math.min(Math.round(endActiveMs - p.startActiveMs), 62_000));
-  post({ type: 'piece', id: crypto.randomUUID(), durationMs, codec, bytes }, [bytes]);
+  post({ type: 'piece', id: crypto.randomUUID(), startedAt: p.startedAt, durationMs, codec, bytes }, [bytes]);
 }

@@ -1,4 +1,4 @@
-import type { ApiError, Me, RoomInfo, ShareInfo } from '../shared/protocol';
+import type { ApiError, Me, PastDay, PastMinutes, RoomInfo, ShareInfo } from '../shared/protocol';
 
 export class ApiFailure extends Error {
   constructor(public error: ApiError | string, public status: number, public retryAfterMs?: number) { super(error); }
@@ -23,6 +23,8 @@ export const api = {
   join: (id: string, b: { name: string; pin?: string; password?: string }) => call<{ me: Me }>('POST', `/api/rooms/${id}/join`, b),
   setLanguage: (id: string, language: string) => call('POST', `/api/rooms/${id}/language`, { language }),
   setView: (id: string, memberId: string, dayKey: string, action: 'add' | 'remove') => call('POST', `/api/rooms/${id}/views`, { memberId, dayKey, action }),
+  days: (id: string) => call<{ days: PastDay[] }>('GET', `/api/rooms/${id}/days`),
+  day: (id: string, dayKey: string) => call<{ day: PastMinutes }>('GET', `/api/rooms/${id}/days/${dayKey}`),
   deleteReel: (id: string, memberId: string, dayKey: string) => call('DELETE', `/api/rooms/${id}/reels/${memberId}/${dayKey}`),
   myLines: (id: string, dayKey: string) => call<{ lines: { id: number; atMs: number; text: string }[] }>('GET', `/api/rooms/${id}/my/${dayKey}/lines`),
   deleteLine: (id: string, lineId: number) => call('DELETE', `/api/rooms/${id}/lines/${lineId}`),

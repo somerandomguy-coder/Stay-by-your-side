@@ -103,7 +103,7 @@ app.put('/api/rooms/:id/pieces/:pieceId', async (c) => {
   const body = await c.req.arrayBuffer();
   return result(c, await stub(c, c.req.param('id')!).putPiece({
     token: token(c), pieceId: c.req.param('pieceId')!, dayKey: c.req.header('X-Day-Key') ?? '',
-    durationMs: Number(c.req.header('X-Duration-Ms')), codec: c.req.header('X-Codec') ?? '', body,
+    durationMs: Number(c.req.header('X-Duration-Ms')), ageMs: Number(c.req.header('X-Age-Ms')), codec: c.req.header('X-Codec') ?? '', body,
   }));
 });
 
@@ -127,6 +127,18 @@ app.get('/api/rooms/:id/my/:dayKey/pieces', async (c) =>
 
 app.get('/api/rooms/:id/my/:dayKey/lines', async (c) =>
   result(c, await stub(c, c.req.param('id')!).myLines(token(c), c.req.param('dayKey')!)));
+
+// Our days: everyone who studied on a day that is over.
+app.get('/api/rooms/:id/days', async (c) => result(c, await stub(c, c.req.param('id')!).days(token(c))));
+
+app.get('/api/rooms/:id/days/:dayKey', async (c) =>
+  result(c, await stub(c, c.req.param('id')!).minutesOf(token(c), c.req.param('dayKey')!)));
+
+app.get('/api/rooms/:id/days/:dayKey/stills', async (c) => {
+  const r = await stub(c, c.req.param('id')!).stills(token(c), c.req.param('dayKey')!, (c.req.query('ids') ?? '').split(',').filter(Boolean));
+  if (!r.ok) return result(c, r);
+  return new Response(r.body, { headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'private, max-age=3600' } });
+});
 
 app.delete('/api/rooms/:id/reels/:memberId/:dayKey', async (c) =>
   result(c, await stub(c, c.req.param('id')!).deleteReel(token(c), c.req.param('memberId')!, c.req.param('dayKey')!)));

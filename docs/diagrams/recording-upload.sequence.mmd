@@ -17,18 +17,18 @@ sequenceDiagram
         K->>K: Keep 15 per second of active time, encode at 30 kbps as H.264 (VP8/VP9 fallback)
     end
     alt 60 s of active time, or a break or stop
-        K->>Q: Finished MP4 piece {id, dayKey, duration}
+        K->>Q: Finished MP4 piece {id, dayKey, started at, duration}
     end
     Note over C,Q: Closing the tab before this point loses the current minute, so the page asks first
     Q->>P: kick
     loop oldest piece first
-        P->>W: PUT /pieces/:id (X-Day-Key, X-Duration-Ms, X-Codec)
+        P->>W: PUT /pieces/:id (X-Day-Key, X-Duration-Ms, X-Age-Ms, X-Codec)
         W->>R: putPiece
         R->>R: Check device is the recorder, at most 62 s and 2 MB, total within real time and 16 h
         R->>B: reserveUpload(bytes)
         alt accepted
             R->>S: put rooms/room/member/day/piece.mp4
-            R->>R: start_ms = recorded_ms, rank after the first minute
+            R->>R: start_ms = recorded_ms, at = now - age, rank after the first minute
             R-->>P: 200 {startMs}
             P->>Q: remove piece
             R->>R: queue a copy for each other room you share with (see share-with-rooms)

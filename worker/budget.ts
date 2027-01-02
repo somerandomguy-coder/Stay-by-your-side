@@ -2,7 +2,7 @@
 // before the free amounts run out. Limits are in shared/limits.ts (BUDGET_*).
 // Each room reserves first and spends after, so many uploads at once can't slip past a limit.
 import { DurableObject } from 'cloudflare:workers';
-import { BUDGET_LIVE_BYTES_PER_MONTH, BUDGET_SPEECH_MS_PER_DAY, BUDGET_STORED_BYTES, BUDGET_UPLOADS_PER_MONTH } from '../shared/limits';
+import { BUDGET_LIVE_BYTES_PER_MONTH, BUDGET_SPEECH_MS_PER_DAY, BUDGET_STILLS_PER_MONTH, BUDGET_STORED_BYTES, BUDGET_UPLOADS_PER_MONTH } from '../shared/limits';
 
 const month = () => new Date().toISOString().slice(0, 7);
 const today = () => new Date().toISOString().slice(0, 10);
@@ -46,6 +46,13 @@ export class Budget extends DurableObject<Env> {
   async reserveSpeech(ms: number) {
     if (this.used('speech', today()) + ms > BUDGET_SPEECH_MS_PER_DAY) return false;
     this.add('speech', today(), Math.ceil(ms));
+    return true;
+  }
+
+  /** Pictures for a timelapse of everyone: each is one read from storage. */
+  async reserveStills(n: number) {
+    if (this.used('stills', month()) + n > BUDGET_STILLS_PER_MONTH) return false;
+    this.add('stills', month(), n);
     return true;
   }
 

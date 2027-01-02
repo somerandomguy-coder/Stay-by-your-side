@@ -16,6 +16,7 @@ export interface BarProps {
   setOnBreak: (on: boolean) => void;
   start: () => void; stop: () => void; toggleBlur: () => void; toggleMic: () => void;
   togglePanel: (p: Panel) => void;
+  openDays: () => void;
 }
 
 export function TodayBar(p: BarProps) {
@@ -39,6 +40,7 @@ export function TodayBar(p: BarProps) {
       <button onClick={p.toggleMic} className={p.micOn ? 'on' : ''}>{p.micOn ? t('micOff') : t('micOn')}</button>
       <button onClick={() => p.togglePanel('add')}>{t('addRecording')}</button>
       <button onClick={() => p.togglePanel('mine')}>{t('myRecording')}</button>
+      <button onClick={p.openDays}>🌅 {t('ourDays')}</button>
       <button onClick={() => p.togglePanel('screen')}>👀 {t('onMyScreen')}</button>
       {p.isOwner && <button onClick={() => p.togglePanel('settings')}>{t('creatorControls')}</button>}
     </footer>
@@ -68,6 +70,7 @@ export function FullBar(p: FullBarProps) {
             </Menu>)}
         <Menu icon="more" label={t('more')} onOpen={() => setCopied(false)}>
           <div className="menu-group narrow-only">
+            <button onClick={p.openDays}><Icon name="days" />{t('ourDays')}</button>
             <button onClick={() => p.togglePanel('add')}><Icon name="friends" />{t('addRecording')}</button>
             <button onClick={() => p.togglePanel('mine')}><Icon name="film" />{t('myRecording')}</button>
             <button onClick={() => p.togglePanel('screen')}><Icon name="eye" />{t('onMyScreen')}</button>
@@ -81,6 +84,7 @@ export function FullBar(p: FullBarProps) {
         {p.studying && <Round icon="stop" label={t('stopStudying')} className="stop" onClick={p.stop} />}
       </div>
       <div className="bar-side">
+        <Round icon="days" label={t('ourDays')} onClick={p.openDays} />
         <Round icon="friends" label={t('addRecording')} onClick={() => p.togglePanel('add')} />
         <Round icon="film" label={t('myRecording')} onClick={() => p.togglePanel('mine')} />
         <Round icon="eye" label={t('onMyScreen')} onClick={() => p.togglePanel('screen')} />
@@ -173,6 +177,7 @@ const ICONS = {
   stop: 'M7 7h10v10H7z',
   friends: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20a6.500 6.500 0 0 1 13 0M16 4.500a3.500 3.500 0 0 1 0 6M18 14.500a6.500 6.500 0 0 1 3.500 5.500',
   film: 'M4 5h16v14H4zM10 9l5 3-5 3z',
+  days: 'M3 18h18M6 14.500a6 6 0 0 1 12 0M12 3.500V6M4.300 7.300l1.800 1.800M19.700 7.300l-1.800 1.800M8 21h8',
   eye: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   self: 'M3 5h18v14H3zM13 12h5v4h-5z',
   gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100',

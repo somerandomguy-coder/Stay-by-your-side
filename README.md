@@ -11,6 +11,7 @@ A study room for a few friends where nobody studies alone, even if you're all th
 - **No skipping ahead.** To see how a friend's session ended, you study as long as they did.
 - **If you're both there, it can be live video** (a bit of extra setup). In recordings, talking becomes subtitles and the sound is thrown away.
 - **It can tell when you drift.** An optional browser extension sees which sites and apps are on your screen, tiled windows included, and reminds you when one of them is on your list. Your friends then see that you drifted off, but never to what.
+- **Yesterday in half a minute.** Our days plays everyone's day side by side, by the clock, past midnight too. One day, or the whole last week.
 
 ## How it works
 
@@ -62,6 +63,7 @@ Tests, deploying and the measured numbers are in [docs/running.md](docs/running.
 - PINs and passwords are salted and hashed.
 - You can blur your camera. The clear picture then never leaves your device.
 - Friends can see how long you studied with their recording.
+- Once a day is over, everyone in the room can watch it as a timelapse in Our days. Delete your recording of that day and you're out of it.
 - You can share your recording with your other rooms (off by default). Friends there aren't told which other rooms you're in.
 - Recordings never contain audio. Speech becomes text and the audio is thrown away. Your own word list stays in your browser and is sent only along with your speech.
 - Watching your screen is off until you turn it on. The page then gets names like “youtube.com”, never titles or addresses, and keeps them in your browser. Friends see only that you drifted, and you can switch that off.

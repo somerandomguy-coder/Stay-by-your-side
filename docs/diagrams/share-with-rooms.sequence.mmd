@@ -15,7 +15,7 @@ sequenceDiagram
     B-->>A: ok, the ticket is now A's key to write as Linh
     loop each recorded minute, or the earlier part if Linh asks
         A->>S: read the piece
-        A->>B: putShared(key, piece, when the day started)
+        A->>B: putShared(key, piece, when it was recorded, when the day started)
         alt Linh is also recording in B right now
             B-->>A: not needed
         else accepted

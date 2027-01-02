@@ -14,7 +14,7 @@ npm run e2e        # Playwright with Chrome's fake camera and mic (starts the de
 |---|---|
 | Unit | 4am day boundary and daylight saving, default tiles, ranks, the unlock rule, retention, what's visible on a screen, distractions and reminders |
 | Worker | Spending limits, endings, pausing while a friend is live, who stayed with you, join, PINs and the 15-minute lockout, password, creator controls, origin checks, the 6-person limit, upload limits, locked pieces, breaks, subtitles, 1st/2nd/3rd arrival, a session past 4am, the cleanup alarm, idle rooms |
-| Browser | Live video and sound between two people, and one of three people leaving (a stand-in replaces Cloudflare's SFU; `REAL_SFU=1` uses the real one), study timer, looks and themes, blur, camera and mic released on Stop and removal, live video only with a friend present, join, PIN refusal, break card, recording while offline, refresh, playback, locked piece refused, subtitles and correcting them, what is still being sent after Stop, the warning before closing too early, timelapse download, what's on your screen, the reminder and what friends see of it, the real extension in Chromium |
+| Browser | A day that is over playing back for everyone, live video and sound between two people, and one of three people leaving (a stand-in replaces Cloudflare's SFU; `REAL_SFU=1` uses the real one), study timer, looks and themes, blur, camera and mic released on Stop and removal, live video only with a friend present, join, PIN refusal, break card, recording while offline, refresh, playback, locked piece refused, subtitles and correcting them, what is still being sent after Stop, the warning before closing too early, timelapse download, what's on your screen, the reminder and what friends see of it, the real extension in Chromium |
 
 The fake clock exists only in the test environment (`TEST_CLOCK`), never in production. GitHub runs all three on every push and pull request.
 
@@ -44,6 +44,7 @@ It's built to cost $0 and to stop instead of charging. On the free plan, Workers
 | Stored video | 10 GB | 8 GB | Recordings wait on your device and upload when there's room |
 | Uploads | 1 million | 800,000 | Same |
 | Live video | 1,000 GB | 700 GB, approved rooms only | Friends see recordings instead |
+| Pictures in Our days | 10 million reads | 5 million | Our days waits for next month |
 | Subtitles | about 214 minutes a day | 200 minutes a day | New speech isn't written down until the next day. Speech counts double for people with a word list |
 
 The live video number is an estimate from how many people are connected, because the video itself doesn't pass through the Worker. Upgrading to the paid Workers plan removes the free plan's hard stop, so set spending limits there first.

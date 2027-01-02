@@ -12,6 +12,7 @@ import { ReelTile } from '../playback/ReelTile';
 import { frameMethod, Recorder } from '../recorder/recorder';
 import type { UploadState } from '../recorder/queue';
 import { SpeechDetector } from '../speech/speech';
+import { OurDays } from '../together/OurDays';
 import { DriftReminder, DriftTag, nameOf, ScreenBadge, ScreenPanel } from '../screen/OnScreen';
 import { notifyDrift, useOnScreen } from '../screen/useOnScreen';
 import { makeTimelapse } from '../timelapse';
@@ -52,6 +53,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
   const [blurredCamera, setBlurredCamera] = useState<MediaStream | null>(null);
   const [tracks, setTracks] = useState<{ video?: import('../../shared/protocol').TrackRef; audio?: import('../../shared/protocol').TrackRef }>({});
   const [panel, setPanel] = useState<Panel>('none');
+  const [daysOpen, setDaysOpen] = useState(false);
   const [look, setLook] = useState<Look>(savedLook);
   const [table, setTable] = useState(savedTable);
   const [selfInGrid, setSelfInGrid] = useState(localStorage.getItem('sbys-self-in-grid') === '1');
@@ -255,6 +257,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
     toggleBlur: () => { localStorage.setItem('sbys-blur', blur ? '0' : '1'); setBlur(!blur); },
     toggleMic: () => setMicOn((v) => !v),
     togglePanel: (p) => setPanel(panel === p ? 'none' : p),
+    openDays: () => setDaysOpen(true),
   };
 
   const people: Person[] = [{ id: ME, name: t('you'), loose: selfFloats, light: recordingNow ? 'on' : 'off', node: <SelfTile drifted={seenDrifting} stream={shownCamera} hint={studying ? '' : t('cameraHint')} name={t('you')} onBreak={onBreak} status={breakStatus} t={t}
@@ -329,6 +332,8 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
             info={<>{look !== 'table' && timer}<h1>{state.room.name}</h1></>}
             self={look === 'meet' && studying && friends > 0 ? { inGrid: selfInGrid, toggle: () => { localStorage.setItem('sbys-self-in-grid', selfInGrid ? '0' : '1'); setSelfInGrid(!selfInGrid); } } : undefined} />
         : <TodayBar {...bar} />}
+
+      {daysOpen && <OurDays roomId={room.id} today={state.today} timezone={state.room.timezone} meId={mine.id} lang={lang} t={t} duration={duration} onClose={() => setDaysOpen(false)} />}
 
       {panel !== 'none' && <aside className="side">
       {full && <button className="side-close" aria-label={t('close')} title={t('close')} onClick={() => setPanel('none')}>×</button>}

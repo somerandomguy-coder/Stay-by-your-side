@@ -13,6 +13,7 @@ flowchart LR
         mic[Mic on: talk live, save subtitles]
         watch[Watch live friends]
         replay[Watch recordings, unlocked by own study time]
+        days[Our days: a timelapse of everyone on days that are over]
         stayed[See who studied with your recordings]
         blur[Blur own camera]
         curate[Add or remove recordings in own view]
@@ -34,6 +35,7 @@ flowchart LR
     member --> mic
     member --> replay
     member --> stayed
+    member --> days
     member --> blur
     member --> curate
     member --> mine
@@ -44,5 +46,6 @@ flowchart LR
     member --> watch
     watcher --> join
     watcher --> watch
+    watcher --> days
     watcher -.->|stays still| replay
     visitor --> demo

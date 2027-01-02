@@ -58,7 +58,7 @@
         "extension/manifest.json",
         "src/screen/useOnScreen.ts"
       ],
-      "sources_hash": "sha256:6bb946d7e1d11af3"
+      "sources_hash": "sha256:10fbe2e5e68fb1d2"
     },
     {
       "id": "room-data",
@@ -70,7 +70,7 @@
         "worker/room.ts",
         "worker/sharing.ts"
       ],
-      "sources_hash": "sha256:2d81ed60068836d5"
+      "sources_hash": "sha256:26cbf5b59c9df2f0"
     },
     {
       "id": "join-and-presence",
@@ -87,7 +87,7 @@
         "src/pages/Home.tsx",
         "worker/crypto.ts"
       ],
-      "sources_hash": "sha256:fb806cbc1ab66ad4"
+      "sources_hash": "sha256:b716d6f0ed00dfb6"
     },
     {
       "id": "recording-upload",
@@ -102,7 +102,7 @@
         "shared/limits.ts",
         "src/room/Sending.tsx"
       ],
-      "sources_hash": "sha256:196d0316e2455b29"
+      "sources_hash": "sha256:2db1fbff6190531c"
     },
     {
       "id": "locked-playback",
@@ -115,7 +115,7 @@
         "shared/unlock.ts",
         "worker/room.ts"
       ],
-      "sources_hash": "sha256:81c55f0441162520"
+      "sources_hash": "sha256:c87cb39b80978a55"
     },
     {
       "id": "presence-state",
@@ -128,7 +128,7 @@
         "src/room/Room.tsx",
         "src/breaks/BreakScene.tsx"
       ],
-      "sources_hash": "sha256:7d6910cd8db3f42e"
+      "sources_hash": "sha256:b9c165910978cf88"
     },
     {
       "id": "study-day-state",
@@ -141,7 +141,7 @@
         "shared/retention.ts",
         "shared/day.ts"
       ],
-      "sources_hash": "sha256:2ced6bfb2733bb0d"
+      "sources_hash": "sha256:1aec4e23b81bab85"
     },
     {
       "id": "default-tiles",
@@ -153,7 +153,7 @@
         "shared/tiles.ts",
         "src/room/Room.tsx"
       ],
-      "sources_hash": "sha256:841f6a54e6dd4d2b"
+      "sources_hash": "sha256:349926a0e336db3e"
     },
     {
       "id": "daily-cleanup",
@@ -165,7 +165,7 @@
         "worker/room.ts",
         "shared/retention.ts"
       ],
-      "sources_hash": "sha256:775481abc6b366d7"
+      "sources_hash": "sha256:f84d9c5534d9a1ba"
     },
     {
       "id": "roles",
@@ -183,7 +183,7 @@
         "src/room/ShareRooms.tsx",
         "src/room/Lines.tsx"
       ],
-      "sources_hash": "sha256:dae8dc2e59fa07ac"
+      "sources_hash": "sha256:73f58fe49f2f7bb0"
     },
     {
       "id": "share-with-rooms",
@@ -195,7 +195,7 @@
         "worker/sharing.ts",
         "src/room/ShareRooms.tsx"
       ],
-      "sources_hash": "sha256:d7914dede03b2dc1"
+      "sources_hash": "sha256:ca22fb511c379994"
     },
     {
       "id": "on-screen",
@@ -211,6 +211,19 @@
         "src/screen/**"
       ],
       "sources_hash": "sha256:ecb5c2a7e63d441f"
+    },
+    {
+      "id": "our-days",
+      "title": "Our days",
+      "type": "mermaid-sequence",
+      "file": "docs/diagrams/our-days.sequence.mmd",
+      "description": "How a finished day becomes a timelapse of everyone, from one picture per recorded minute.",
+      "sources": [
+        "src/together/**",
+        "worker/stills.ts",
+        "worker/room.ts"
+      ],
+      "sources_hash": "sha256:5a53c927492d846c"
     }
   ]
 }

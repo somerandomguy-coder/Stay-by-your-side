@@ -209,6 +209,9 @@ R2 keys: `rooms/{roomId}/{memberId}/{dayKey}/{pieceId}.mp4`
 | `GET /api/rooms/:id/pieces/:pieceId` | Video bytes, after the unlock check |
 | `POST /api/rooms/:id/speech` | One speech clip in, one subtitle line saved, audio discarded |
 | `PUT /api/rooms/:id/lines/:lineId` | Correct one of your subtitle lines, also in rooms it was shared with |
+| `GET /api/rooms/:id/days` | Days that are over, and who studied how long |
+| `GET /api/rooms/:id/days/:dayKey` | Each person's recorded minutes on that day: id, start, length |
+| `GET /api/rooms/:id/days/:dayKey/stills?ids=` | The first picture of up to 32 of those minutes |
 | `DELETE /api/rooms/:id/reels/:memberId/:dayKey` | Delete your own recording |
 | `/api/rooms/:id/live/*` | Checked pass-through to the SFU |
 | `/api/rooms/:id/admin/*` | Reset PIN, remove person, delete room |
@@ -395,6 +398,10 @@ The questions the research started from:
 - **What goes wrong?** Flickering light, a fan, a pet or a moving background counting as action. Blur must still apply before anything is measured or saved.
 
 **Done when:** the same 30 minutes, recorded steady and motion-aware, can be watched side by side, and one is chosen.
+
+### Step 14: Our days *(asked for 2027-01-02)*
+
+A timelapse of everyone who studied on a day that is over, or over the whole last week, lined up by the clock. The plan, the decisions and what's left: [plans/our-days.md](plans/our-days.md).
 
 ### UI experiments *(done)*
 

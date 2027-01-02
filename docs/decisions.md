@@ -52,6 +52,15 @@ Live video can't be measured exactly, because it flows between browsers and the 
 
 A stranger could still use up the shared 8 GB. That pauses new uploads for everyone, but it can't run up a bill.
 
+## How Our days shows everyone at once
+
+Our days is a timelapse of everyone who studied on a day, lined up by the clock.
+
+- **One picture per recorded minute.** Every piece starts with a complete picture, and its index sits at the front of the file. So the room reads the first 32 KB of each file and sends only the part up to the end of that picture. On 205 real minutes that was 11 KB in the middle and 16 KB at most, out of about 227 KB. Nothing extra is stored, and it works for recordings made before this existed.
+- **Only when a day is over.** Today stays locked, as everywhere else. Someone who studies on past 4am appears once they stop, on the day they began. It does show how yesterday's sessions went without studying along, one picture a minute. That's what it's for, and playing a recording at real speed is still locked.
+- **The time each minute was recorded.** Recordings cut out breaks, so their position in the day doesn't say what time it was. Since January 2027 the browser sends how long ago each minute began, and the room works out the time, so a wrong clock on someone's computer doesn't matter. Older minutes are laid one after another from when the day started, without breaks.
+- **No download.** It shows everyone, so there is no button to save it. Deleting your recording of a day takes you out of it.
+
 ## Why other rooms get their own copy
 
 Someone in several rooms can study once and appear in all of them. Each room keeps its own file rather than pointing at a shared one, so deleting, expiry and storage limits work the same for every recording, and deleting one room can't break another. The cost is space: three rooms use three times as much.

@@ -5,15 +5,16 @@ import { addDays, dayKey, isValidTimezone, nextDayStart } from '../shared/day';
 import {
   BREAK_STATUSES, CODECS, DAY_MAX_RECORDED_MS, LANGUAGES, LINE_MAX_CHARS, LIVE_BYTES_PER_MS, LIVE_METER_MS, LOOKAHEAD_MS, MAX_LIVE, MIN_DAY_MS, PIECE_MAX_BYTES, PIECE_MAX_MS,
   PIN_LOCK_MS, PIN_MAX_TRIES, RECONNECT_GRACE_MS, RECORDED_SLACK_MS, SESSION_IDLE_MS, SPEECH_MAX_CLIP_MS,
-  RETENTION_DAYS, SPEECH_MAX_MS_PER_DAY, type BreakStatus, type Codec, type Language,
+  RETENTION_DAYS, SPEECH_MAX_MS_PER_DAY, STILLS_PER_REQUEST, type BreakStatus, type Codec, type Language,
 } from '../shared/limits';
 import type {
-  ApiError, ClientMessage, CompanyInfo, Me, MemberState, NextResponse, RecordingInfo, ReleasedPiece, RoomInfo, RoomState, TrackRef,
+  ApiError, ClientMessage, CompanyInfo, Me, MemberState, NextResponse, PastDay, PastMinutes, RecordingInfo, ReleasedPiece, RoomInfo, RoomState, TrackRef,
 } from '../shared/protocol';
 import { daysToDelete, isRoomIdle, nextRank } from '../shared/retention';
 import { applyViews, defaultTiles, type Tile } from '../shared/tiles';
 import { releasePieces, unlockedMs } from '../shared/unlock';
 import type { Budget } from './budget';
+import { packStills, STILL_READ_BYTES, stillBytes } from './stills';
 import { parseWords, promptOf, toSubtitle, type Transcript } from './subtitles';
 import { Sharing, SHARING_SCHEMA, type NewPiece, type SharedLine, type SharedPiece } from './sharing';
 import { hashSecret, randomHex, randomToken, sha256Hex, verifySecret } from './crypto';
@@ -59,7 +60,8 @@ CREATE TABLE IF NOT EXISTS study_day (
 CREATE TABLE IF NOT EXISTS piece (
   id TEXT PRIMARY KEY, member_id TEXT NOT NULL, day_key TEXT NOT NULL, start_ms INTEGER NOT NULL,
   duration_ms INTEGER NOT NULL, r2_key TEXT NOT NULL, codec TEXT NOT NULL, bytes INTEGER NOT NULL,
-  source TEXT -- where a copy from another room came from; NULL when recorded here
+  source TEXT, -- where a copy from another room came from; NULL when recorded here
+  at INTEGER -- when it was really recorded; NULL for recordings from before 2027
 );
 CREATE INDEX IF NOT EXISTS piece_reel ON piece (member_id, day_key, start_ms);
 CREATE TABLE IF NOT EXISTS line (
@@ -100,7 +102,7 @@ export class Room extends DurableObject<Env> {
     // Answer keep-alive pings without waking the room.
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
     // Rooms made before these columns existed.
-    for (const [table, column, type] of [['view', 'paused_at_ms', 'INTEGER'], ['piece', 'source', 'TEXT'], ['line', 'source', 'TEXT']]) {
+    for (const [table, column, type] of [['view', 'paused_at_ms', 'INTEGER'], ['piece', 'source', 'TEXT'], ['piece', 'at', 'INTEGER'], ['line', 'source', 'TEXT']]) {
       if (!this.all<{ name: string }>(`SELECT name FROM pragma_table_info('${table}')`).some((c) => c.name === column)) {
         this.sql.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
       }
@@ -585,7 +587,7 @@ export class Room extends DurableObject<Env> {
 
   // ---------- recording ----------
 
-  async putPiece(input: { token: string | null; pieceId: string; dayKey: string; durationMs: number; codec: string; body: ArrayBuffer }) {
+  async putPiece(input: { token: string | null; pieceId: string; dayKey: string; durationMs: number; ageMs: number; codec: string; body: ArrayBuffer }) {
     const a = await this.auth(input.token);
     if (!a) return fail('unauthorized');
     if (!/^[\w-]{8,64}$/.test(input.pieceId) || !/^\d{4}-\d{2}-\d{2}$/.test(input.dayKey)) return fail('bad_request');
@@ -600,6 +602,8 @@ export class Room extends DurableObject<Env> {
     if (this.presence(a.member.id).recorder_device !== a.deviceHash) return fail('not_recorder');
     const stored = await this.storePiece(a.member.id, {
       pieceId: input.pieceId, dayKey: input.dayKey, durationMs: input.durationMs, codec: input.codec, body: input.body, source: null,
+      // How long ago it began, rather than when: nobody's clock has to be right.
+      at: this.now() - Math.max(input.durationMs, Number.isFinite(input.ageMs) ? input.ageMs : 0),
     });
     if (stored.ok) this.sharing.pieceStored(a.member.id, input.pieceId, input.dayKey);
     return stored;
@@ -643,8 +647,8 @@ export class Room extends DurableObject<Env> {
     }
     const startMs = day.recorded_ms;
     const recorded = startMs + input.durationMs;
-    this.sql.exec(`INSERT INTO piece (id, member_id, day_key, start_ms, duration_ms, r2_key, codec, bytes, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      input.pieceId, memberId, input.dayKey, startMs, input.durationMs, key, input.codec, input.body.byteLength, input.source);
+    this.sql.exec(`INSERT INTO piece (id, member_id, day_key, start_ms, duration_ms, r2_key, codec, bytes, source, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      input.pieceId, memberId, input.dayKey, startMs, input.durationMs, key, input.codec, input.body.byteLength, input.source, Math.round(Math.max(input.at, day.started_at)));
     let rank = day.rank;
     if (rank === null && recorded >= MIN_DAY_MS) {
       rank = nextRank(this.all<{ rank: number | null }>(`SELECT rank FROM study_day WHERE day_key = ?`, input.dayKey).map((x) => x.rank));
@@ -787,6 +791,57 @@ export class Room extends DurableObject<Env> {
     const a = await this.auth(token);
     if (!a) return fail('unauthorized');
     return { ok: true as const, pieces: this.piecesOf(a.member.id, day).map((p) => ({ id: p.id, startMs: p.startMs, durationMs: p.durationMs, codec: p.codec })) };
+  }
+
+  // ---------- our days: everyone together ----------
+
+  /** A day is over at 4am, and for someone who studied on past it, once they stop. Until then it stays locked. */
+  private overDays(day?: string) {
+    const now = this.now(), today = this.today();
+    return this.all<{ member_id: string; name: string; day_key: string; recorded_ms: number; started_at: number }>(
+      `SELECT d.member_id, m.name, d.day_key, d.recorded_ms, d.started_at FROM study_day d JOIN member m ON m.id = d.member_id AND m.removed_at IS NULL
+       WHERE d.day_key < ?1 AND d.recorded_ms >= ?2 AND (?3 IS NULL OR d.day_key = ?3) ORDER BY d.day_key DESC, d.started_at`, today, MIN_DAY_MS, day ?? null)
+      .filter((d) => this.isFinished(d.member_id, d.day_key, now));
+  }
+
+  async days(token: string | null): Promise<{ ok: true; days: PastDay[] } | Fail> {
+    if (!(await this.auth(token))) return fail('unauthorized');
+    const days: PastDay[] = [];
+    for (const d of this.overDays()) {
+      if (days.at(-1)?.dayKey !== d.day_key) days.push({ dayKey: d.day_key, people: [] });
+      days.at(-1)!.people.push({ id: d.member_id, name: d.name, recordedMs: d.recorded_ms });
+    }
+    return { ok: true, days };
+  }
+
+  async minutesOf(token: string | null, day: string): Promise<{ ok: true; day: PastMinutes } | Fail> {
+    if (!(await this.auth(token))) return fail('unauthorized');
+    return { ok: true, day: { dayKey: day, people: this.overDays(day).map((d) => ({
+      id: d.member_id, name: d.name,
+      minutes: this.all<{ id: string; at: number | null; start_ms: number; duration_ms: number }>(
+        `SELECT id, at, start_ms, duration_ms FROM piece WHERE member_id = ? AND day_key = ? ORDER BY start_ms`, d.member_id, day)
+        .map((p): [string, number, number] => [p.id, p.at ?? d.started_at + p.start_ms, p.duration_ms]),
+    })) } };
+  }
+
+  /** The first picture of each of these minutes, in the order asked for. */
+  async stills(token: string | null, day: string, ids: string[]): Promise<{ ok: true; body: Uint8Array } | Fail> {
+    if (!(await this.auth(token))) return fail('unauthorized');
+    if (!ids.length || ids.length > STILLS_PER_REQUEST) return fail('bad_request');
+    const over = new Set(this.overDays(day).map((d) => d.member_id));
+    const keys = ids.map((id) => this.one<PieceRow>(`SELECT * FROM piece WHERE id = ? AND day_key = ?`, id, day)).map((p) => (p && over.has(p.member_id) ? p.r2_key : null));
+    const n = keys.filter(Boolean).length;
+    if (n && !(await this.budget().reserveStills(n))) return fail('budget');
+    const read = async (key: string, length: number) => {
+      const file = await this.env.VIDEOS.get(key, { range: { offset: 0, length } });
+      return file && new Uint8Array(await file.arrayBuffer());
+    };
+    return { ok: true, body: packStills(await Promise.all(keys.map(async (key) => {
+      const start = key && (await read(key, STILL_READ_BYTES));
+      const need = start && stillBytes(start);
+      if (!need) return null;
+      return need <= start.byteLength ? start.subarray(0, need) : read(key, need);
+    }))) };
   }
 
   async deleteReel(token: string | null, memberId: string, day: string) {

@@ -83,6 +83,11 @@ export interface NextResponse {
   unlockedMs: number;
 }
 
+/** A day that is over, and who studied. */
+export interface PastDay { dayKey: string; people: { id: string; name: string; recordedMs: number }[] }
+/** When each of them was there: every recorded minute as [id, when it started, how long it is]. */
+export interface PastMinutes { dayKey: string; people: { id: string; name: string; minutes: [string, number, number][] }[] }
+
 export type ApiError =
   | 'not_found' | 'password' | 'pin' | 'pin_required' | 'locked' | 'removed' | 'name_required'
   | 'forbidden' | 'unauthorized' | 'bad_request' | 'not_yet' | 'too_large' | 'not_recorder' | 'limit' | 'full' | 'budget';

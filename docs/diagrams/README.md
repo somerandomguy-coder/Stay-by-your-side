@@ -16,6 +16,7 @@ flowchart LR
         rec[[Recorder worker: 15 fps, 1-minute MP4 pieces]]
         queue[(IndexedDB upload queue)]
         play[Playback: decode + cross-fade]
+        days[Our days: one picture a minute of everyone, once a day is over]
         speech[Voice detector: 16 kHz WAV clips]
         blur[Optional whole-picture blur]
         livec[partytracks client]
@@ -39,6 +40,7 @@ flowchart LR
     blur --> livec
     rec --> queue -->|"PUT piece, in order"| worker
     play -->|"GET next unlocked pieces"| worker
+    days -->|"GET who was there when, and first pictures"| worker
     speech -->|"POST clip + your own words"| worker
     room <-->|"reserve before spending"| budget
     room -->|"copy a recording to your other rooms"| room
@@ -127,6 +129,7 @@ erDiagram
         string r2_key
         string codec
         string source "origin room/day of a copy, else null"
+        int at "when it was really recorded, null before 2027"
     }
     LINE {
         int id PK
@@ -257,18 +260,18 @@ sequenceDiagram
         K->>K: Keep 15 per second of active time, encode at 30 kbps as H.264 (VP8/VP9 fallback)
     end
     alt 60 s of active time, or a break or stop
-        K->>Q: Finished MP4 piece {id, dayKey, duration}
+        K->>Q: Finished MP4 piece {id, dayKey, started at, duration}
     end
     Note over C,Q: Closing the tab before this point loses the current minute, so the page asks first
     Q->>P: kick
     loop oldest piece first
-        P->>W: PUT /pieces/:id (X-Day-Key, X-Duration-Ms, X-Codec)
+        P->>W: PUT /pieces/:id (X-Day-Key, X-Duration-Ms, X-Age-Ms, X-Codec)
         W->>R: putPiece
         R->>R: Check device is the recorder, at most 62 s and 2 MB, total within real time and 16 h
         R->>B: reserveUpload(bytes)
         alt accepted
             R->>S: put rooms/room/member/day/piece.mp4
-            R->>R: start_ms = recorded_ms, rank after the first minute
+            R->>R: start_ms = recorded_ms, at = now - age, rank after the first minute
             R-->>P: 200 {startMs}
             P->>Q: remove piece
             R->>R: queue a copy for each other room you share with (see share-with-rooms)
@@ -472,6 +475,7 @@ flowchart LR
         mic[Mic on: talk live, save subtitles]
         watch[Watch live friends]
         replay[Watch recordings, unlocked by own study time]
+        days[Our days: a timelapse of everyone on days that are over]
         stayed[See who studied with your recordings]
         blur[Blur own camera]
         curate[Add or remove recordings in own view]
@@ -493,6 +497,7 @@ flowchart LR
     member --> mic
     member --> replay
     member --> stayed
+    member --> days
     member --> blur
     member --> curate
     member --> mine
@@ -503,6 +508,7 @@ flowchart LR
     member --> watch
     watcher --> join
     watcher --> watch
+    watcher --> days
     watcher -.->|stays still| replay
     visitor --> demo
 ```
@@ -531,7 +537,7 @@ sequenceDiagram
     B-->>A: ok, the ticket is now A's key to write as Linh
     loop each recorded minute, or the earlier part if Linh asks
         A->>S: read the piece
-        A->>B: putShared(key, piece, when the day started)
+        A->>B: putShared(key, piece, when it was recorded, when the day started)
         alt Linh is also recording in B right now
             B-->>A: not needed
         else accepted
@@ -606,4 +612,43 @@ sequenceDiagram
     Bridge->>Ext: disconnect
     Ext->>Helper: stop
     Note over Room: Site and app names never leave this page
+```
+
+## Our days
+
+`mermaid-sequence` · [our-days.sequence.mmd](our-days.sequence.mmd) · documents: `src/together/**`, `worker/stills.ts`, `worker/room.ts`
+
+How a finished day becomes a timelapse of everyone, from one picture per recorded minute.
+
+```mermaid
+%% Our days: everyone who studied on a day that is over, as one picture a minute
+sequenceDiagram
+    autonumber
+    participant V as Our days (browser)
+    participant W as Worker
+    participant R as Room object
+    participant B as Budget object (whole site)
+    participant S as R2
+
+    V->>W: GET /days
+    W->>R: days
+    R->>R: Only days before today, and only people who have stopped (studying past 4am keeps them out)
+    R-->>V: Days, who studied, how long
+    V->>W: GET /days/:day, for one day or each day of last week
+    R-->>V: Every recorded minute: id, when it really started, length
+    V->>V: Line them up by the clock, skip hours when nobody studied, at most 300 moments (120 a day in a week)
+    loop 12 seconds ahead of what is showing
+        V->>W: GET /days/:day/stills?ids= (up to 32)
+        W->>R: stills
+        R->>R: Is the day over for the person in each minute?
+        R->>B: reserveStills(n)
+        alt within the monthly limit
+            R->>S: Read only the start of each file (32 KB)
+            R->>R: Find where its first picture ends
+            R-->>V: The pictures, one after another (about 11 KB each)
+            V->>V: Decode just before showing
+        else limit reached (507)
+            R-->>V: "Back next month"
+        end
+    end
 ```

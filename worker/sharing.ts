@@ -42,11 +42,12 @@ const fail = (error: ApiError): Fail => ({ ok: false, error });
 interface ShareOut { member_id: string; target_room: string; target_name: string; key: string; is_on: number; subtitles: number }
 interface ShareIn { key_hash: string; member_id: string; source_room: string | null; expires_at: number | null; day_key: string | null; going: number; changed_at: number }
 interface Queued { target_room: string; piece_id: string; member_id: string; day_key: string; fresh: number }
-interface Piece { id: string; day_key: string; start_ms: number; duration_ms: number; r2_key: string; codec: string; source: string | null }
+interface Piece { id: string; day_key: string; at: number | null; start_ms: number; duration_ms: number; r2_key: string; codec: string; source: string | null }
 
-export interface SharedPiece { sourceDay: string; startedAt: number; pieceId: string; durationMs: number; codec: string; body: ArrayBuffer; fresh: boolean }
+export interface SharedPiece { sourceDay: string; startedAt: number; at: number; pieceId: string; durationMs: number; codec: string; body: ArrayBuffer; fresh: boolean }
 export interface SharedLine { sourceDay: string; lineId: number; pieceId: string; offsetMs: number; text: string }
-export interface NewPiece { pieceId: string; dayKey: string; durationMs: number; codec: string; body: ArrayBuffer; source: string | null }
+export interface NewPiece { pieceId: string; dayKey: string; at: number; // when it was really recorded
+  durationMs: number; codec: string; body: ArrayBuffer; source: string | null }
 
 /** What sharing needs from its room. */
 export interface ShareHost {
@@ -192,7 +193,7 @@ export class Sharing {
       if (!this.h.one(`SELECT 1 FROM share_piece WHERE target_room = ? AND piece_id = ? AND sent = 0`, q.target_room, q.piece_id)) continue;
       if (!s || !p || !body || startedAt === null) { this.h.run(`DELETE FROM share_piece WHERE target_room = ? AND piece_id = ?`, q.target_room, q.piece_id); continue; }
       const r = await this.target(s.target_room).putShared(s.key, {
-        sourceDay: q.day_key, startedAt, pieceId: p.id, durationMs: p.duration_ms, codec: p.codec, body, fresh: !!q.fresh,
+        sourceDay: q.day_key, startedAt, at: p.at ?? startedAt + p.start_ms, pieceId: p.id, durationMs: p.duration_ms, codec: p.codec, body, fresh: !!q.fresh,
       });
       if (r.ok || r.error === 'limit') this.h.run(`UPDATE share_piece SET sent = ? WHERE target_room = ? AND piece_id = ?`, r.ok && !r.skipped ? 1 : 2, q.target_room, q.piece_id);
       else if (r.error === 'unauthorized') this.forget(q.member_id, q.target_room); // you left that room, or it was deleted
@@ -296,7 +297,7 @@ export class Sharing {
     const day = dayKey(p.startedAt, this.h.room()!.timezone);
     this.h.run(`INSERT INTO study_day (member_id, day_key, started_at) VALUES (?, ?, ?)
       ON CONFLICT (member_id, day_key) DO UPDATE SET started_at = MIN(started_at, excluded.started_at)`, s.member_id, day, p.startedAt);
-    const r = await this.h.storePiece(s.member_id, { pieceId: p.pieceId, dayKey: day, durationMs: p.durationMs, codec: p.codec, body: p.body, source: this.sourceOf(s, p.sourceDay) });
+    const r = await this.h.storePiece(s.member_id, { pieceId: p.pieceId, dayKey: day, at: p.at, durationMs: p.durationMs, codec: p.codec, body: p.body, source: this.sourceOf(s, p.sourceDay) });
     if (!r.ok) return r;
     this.h.run(`UPDATE share_in SET day_key = ?, changed_at = ? WHERE key_hash = ?`, day, this.h.now(), s.key_hash);
     return { ok: true, skipped: false };

@@ -116,7 +116,7 @@ export class Recorder {
   private async onMessage(m: RecorderOut) {
     if (m.type === 'piece') {
       this.tick = null;
-      await addPiece({ id: m.id, roomId: this.roomId, dayKey: this.dayKey(), durationMs: m.durationMs, codec: m.codec, bytes: m.bytes });
+      await addPiece({ id: m.id, roomId: this.roomId, dayKey: this.dayKey(), startedAt: m.startedAt, durationMs: m.durationMs, codec: m.codec, bytes: m.bytes });
       this.uploader.kick();
     } else if (m.type === 'tick') {
       this.tick = { pieceMs: m.pieceMs, at: performance.now() };

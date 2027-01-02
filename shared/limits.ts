@@ -28,6 +28,9 @@ export const FIRST_ARRIVAL_TILES = 5;
 export const RETENTION_DAYS = 7;
 export const LATEST_DAY_RETENTION_DAYS = 30;
 export const IDLE_ROOM_DAYS = 30;
+export const WEEK_DAYS = 7;
+/** Pictures in one answer: about 400 KB, so the first ones show quickly. */
+export const STILLS_PER_REQUEST = 32;
 
 export const LIVE_MAX_BITRATE = 300_000;
 export const LIVE_FRAMERATE = 15;
@@ -42,6 +45,7 @@ export const RECORD_BITRATE = 30_000;
 export const BUDGET_STORED_BYTES = 8e9;
 export const BUDGET_UPLOADS_PER_MONTH = 800_000;
 export const BUDGET_LIVE_BYTES_PER_MONTH = 700e9;
+export const BUDGET_STILLS_PER_MONTH = 5_000_000; // of 10M free reads; playing recordings can't reach 3M on the free plan
 export const BUDGET_SPEECH_MS_PER_DAY = 200 * 60_000;
 /** One person receiving one live friend: the video cap plus sound and overhead, about 400 kbps. */
 export const LIVE_BYTES_PER_MS = 50;

@@ -1,0 +1,30 @@
+%% Our days: everyone who studied on a day that is over, as one picture a minute
+sequenceDiagram
+    autonumber
+    participant V as Our days (browser)
+    participant W as Worker
+    participant R as Room object
+    participant B as Budget object (whole site)
+    participant S as R2
+
+    V->>W: GET /days
+    W->>R: days
+    R->>R: Only days before today, and only people who have stopped (studying past 4am keeps them out)
+    R-->>V: Days, who studied, how long
+    V->>W: GET /days/:day, for one day or each day of last week
+    R-->>V: Every recorded minute: id, when it really started, length
+    V->>V: Line them up by the clock, skip hours when nobody studied, at most 300 moments (120 a day in a week)
+    loop 12 seconds ahead of what is showing
+        V->>W: GET /days/:day/stills?ids= (up to 32)
+        W->>R: stills
+        R->>R: Is the day over for the person in each minute?
+        R->>B: reserveStills(n)
+        alt within the monthly limit
+            R->>S: Read only the start of each file (32 KB)
+            R->>R: Find where its first picture ends
+            R-->>V: The pictures, one after another (about 11 KB each)
+            V->>V: Decode just before showing
+        else limit reached (507)
+            R-->>V: "Back next month"
+        end
+    end

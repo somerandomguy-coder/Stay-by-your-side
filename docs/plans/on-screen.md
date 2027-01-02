@@ -66,7 +66,7 @@ Message to the page: `{ things: [{ kind: 'tab' | 'app', name, focused, sound, he
 - [x] 4. Docs and diagrams, then commit and push to `main`.
 - [x] 5. Deploy with `npm run deploy` and check the live site: both downloads, the panel, and that the secrets are still there.
 - [x] 6. Friends see that you drifted: a mark and a ring on your picture in their room, and on your own. Only while you're on camera and not on a break, since otherwise you have no live picture there. Check: `test/worker/rooms.test.ts` and `e2e/screen.spec.ts`.
-- [ ] 7. Deploy step 6 and check it on the live site with two people.
+- [x] 7. Deploy step 6 and check it on the live site with two people.
 
 ## Later
 
@@ -85,6 +85,7 @@ Message to the page: `{ things: [{ kind: 'tab' | 'app', name, focused, sound, he
 - The browser stops the idle extension after about 30 seconds. The room reconnects by itself and sees the next change.
 - Installing and uninstalling the helper from the built zip.
 - On the live site, with the extension from its own download: the list, the badge, and the reminder while the room was a hidden tab. Nothing about the screen was sent (that was before step 6).
+- Step 6 on the live site, with two people: the friend saw the mark 31 seconds after YouTube came on screen, and it went away when YouTube closed. The word "youtube" was never sent, and never reached the friend.
 
 ## Not verified yet
 

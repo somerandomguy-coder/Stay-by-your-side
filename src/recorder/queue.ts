@@ -5,6 +5,7 @@ export interface QueuedPiece {
   id: string;
   roomId: string;
   dayKey: string;
+  startedAt?: number; // on this computer's clock; pieces queued before 2027 don't have it
   durationMs: number;
   codec: string;
   bytes: ArrayBuffer;
@@ -103,7 +104,7 @@ export class Uploader {
         try {
           res = await fetch(`/api/rooms/${this.roomId}/pieces/${p.id}`, {
             method: 'PUT', body: p.bytes, credentials: 'same-origin',
-            headers: { 'X-Day-Key': p.dayKey, 'X-Duration-Ms': String(p.durationMs), 'X-Codec': p.codec },
+            headers: { 'X-Day-Key': p.dayKey, 'X-Duration-Ms': String(p.durationMs), 'X-Codec': p.codec, ...(p.startedAt ? { 'X-Age-Ms': String(Date.now() - p.startedAt) } : {}) },
           });
         } catch { /* offline */ }
         const full = res?.status === 507; // the site's storage limit is reached: keep the pieces here and try again later
