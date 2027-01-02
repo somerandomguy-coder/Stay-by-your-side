@@ -12,7 +12,7 @@ import { ReelTile } from '../playback/ReelTile';
 import { frameMethod, Recorder } from '../recorder/recorder';
 import type { UploadState } from '../recorder/queue';
 import { SpeechDetector } from '../speech/speech';
-import { DriftReminder, nameOf, ScreenBadge, ScreenPanel } from '../screen/OnScreen';
+import { DriftReminder, DriftTag, nameOf, ScreenBadge, ScreenPanel } from '../screen/OnScreen';
 import { notifyDrift, useOnScreen } from '../screen/useOnScreen';
 import { makeTimelapse } from '../timelapse';
 import { drawThumbnail } from '../thumbnail';
@@ -56,7 +56,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
   const [table, setTable] = useState(savedTable);
   const [selfInGrid, setSelfInGrid] = useState(localStorage.getItem('sbys-self-in-grid') === '1');
 
-  // What's on your screen, from the browser extension. It stays in this page and never reaches the server.
+  // What's on your screen, from the browser extension. The names stay in this page; friends only learn that you drifted.
   const screenWatch = useOnScreen({
     studying: studying && !onBreak, looking: panel === 'screen',
     notify: (names) => notifyDrift(t('driftedTitle'), t('drifted', { name: names.map((n) => nameOf(n, t)).join(', ') })),
@@ -190,12 +190,13 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
 
   // ---------- presence ----------
 
+  const tellFriends = screenWatch.drifted && screenWatch.friendsSee;
   useEffect(() => {
     send({
       t: 'state', camera: studying && hasCamera, onBreak: studying && onBreak, status: onBreak ? breakStatus : null,
-      mic: micOn, recorder: studying && hasCamera, tracks: recordingNow ? tracks : { audio: tracks.audio },
+      mic: micOn, drifted: tellFriends, recorder: studying && hasCamera, tracks: recordingNow ? tracks : { audio: tracks.audio },
     });
-  }, [send, studying, hasCamera, onBreak, breakStatus, micOn, tracks, recordingNow, status]);
+  }, [send, studying, hasCamera, onBreak, breakStatus, micOn, tellFriends, tracks, recordingNow, status]);
 
   // Recordings move only while you study: camera on, not on a break.
   const advancing = useCallback(() => {
@@ -238,6 +239,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
   if (!state) return <div className="center muted">…</div>;
 
   const mine = state.me;
+  const seenDrifting = !!memberOf(mine.id)?.drifted;
   const shownKeys = new Set(state.tiles.filter((x) => x.kind === 'reel').map((x) => `${x.memberId}/${(x as { dayKey: string }).dayKey}`));
 
   const changeLang = (l: Language) => {
@@ -255,7 +257,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
     togglePanel: (p) => setPanel(panel === p ? 'none' : p),
   };
 
-  const people: Person[] = [{ id: ME, name: t('you'), loose: selfFloats, light: recordingNow ? 'on' : 'off', node: <SelfTile stream={shownCamera} hint={studying ? '' : t('cameraHint')} name={t('you')} onBreak={onBreak} status={breakStatus} t={t}
+  const people: Person[] = [{ id: ME, name: t('you'), loose: selfFloats, light: recordingNow ? 'on' : 'off', node: <SelfTile drifted={seenDrifting} stream={shownCamera} hint={studying ? '' : t('cameraHint')} name={t('you')} onBreak={onBreak} status={breakStatus} t={t}
     timer={look === 'today' ? timer : null} floats={selfFloats} /> }];
   for (const tile of state.tiles) {
     const m = memberOf(tile.memberId);
@@ -264,7 +266,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
     const add = (node: React.ReactNode) => people.push({ id, name: m.name, node, light: tile.kind === 'live' ? 'on' : tile.kind === 'break' ? 'off' : 'soft' });
     if (tile.kind === 'live') {
       add(<LiveTile key={'l' + m.id} live={live} name={m.name} video={m.tracks.video} audio={m.tracks.audio} mic={m.mic}
-        liveText={t('live')} note={state.liveEnabled ? undefined : t('liveOff')} />);
+        liveText={t('live')} note={state.liveEnabled ? undefined : t('liveOff')} drifted={m.drifted && <DriftTag t={t} />} />);
       continue;
     }
     if (tile.kind === 'break') {
@@ -313,7 +315,7 @@ export function Room({ room, me: initialMe, onLeave }: { room: RoomInfo; me: Me;
       </header>
 
       <div className="notes">
-        <DriftReminder watch={screenWatch} t={t} />
+        <DriftReminder watch={screenWatch} seen={seenDrifting} t={t} />
         {!studying && stopped && <SendingNote work={work} t={t} />}
         <CompanyNote roomId={room.id} company={mine.company} t={t} duration={duration} labelFor={labelFor} />
         {frameMethod() === 'bitmaps' && studying && <div className="warning">{t('firefoxWarning')}</div>}
@@ -361,7 +363,7 @@ const CORNERS = ['br', 'bl', 'tr', 'tl'] as const;
 type Corner = (typeof CORNERS)[number];
 
 /** `floats`: small in a corner instead of between your friends. Drag it to pick the corner. */
-function SelfTile({ stream, hint, name, onBreak, status, timer, floats, t }: { timer: React.ReactNode; stream: MediaStream | null; hint: string; name: string; onBreak: boolean; status: BreakStatus; floats: boolean; t: T }) {
+function SelfTile({ drifted, stream, hint, name, onBreak, status, timer, floats, t }: { drifted: boolean; timer: React.ReactNode; stream: MediaStream | null; hint: string; name: string; onBreak: boolean; status: BreakStatus; floats: boolean; t: T }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => { if (ref.current) ref.current.srcObject = stream; }, [stream]);
   const [corner, setCorner] = useState<Corner>(() => CORNERS.find((c) => c === localStorage.getItem('sbys-self-corner')) ?? 'br');
@@ -388,11 +390,12 @@ function SelfTile({ stream, hint, name, onBreak, status, timer, floats, t }: { t
     },
   };
   return (
-    <div className={`tile self ${floats ? `float ${corner}` : ''}`} {...move}>
+    <div className={`tile self ${floats ? `float ${corner}` : ''} ${drifted ? 'drifted' : ''}`} {...move}>
       <video ref={ref} autoPlay playsInline muted className="mirror" />
       <div className="tile-top">
         <span className="tile-name">{name}</span>
         {onBreak && <span className="tag">{BREAK_EMOJI[status]} {t('onBreak')}</span>}
+        {drifted && <DriftTag t={t} />}
       </div>
       {hint && <div className="tile-center muted">{hint}</div>}
       {timer}

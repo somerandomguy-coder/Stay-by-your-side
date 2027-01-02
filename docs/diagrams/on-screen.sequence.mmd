@@ -3,6 +3,8 @@ sequenceDiagram
     autonumber
     actor You
     participant Room as Room page
+    participant Server as Room server
+    participant Friend as Friends in the room
     box rgba(120,160,150,0.15) Your computer only
         participant Bridge as Extension bridge (in the page)
         participant Ext as Extension background
@@ -29,6 +31,11 @@ sequenceDiagram
 
     alt Something on your list can be looked at for 30 s
         Room-->>You: Message on the page and a system notification, again every 5 min
+        opt Friends may see it (on unless you switch it off)
+            Room->>Server: drifted: yes, never to what
+            Server-->>Friend: Mark on your picture
+        end
+        Note over Room,Friend: Sends "no" once it's out of view
     else Only sound from a hidden tab
         Room->>Room: On track
     end
@@ -36,4 +43,4 @@ sequenceDiagram
     Room->>Bridge: rest (Stop, a break, or turned off)
     Bridge->>Ext: disconnect
     Ext->>Helper: stop
-    Note over Room: Nothing here is sent to the server or to friends
+    Note over Room: Site and app names never leave this page

@@ -45,7 +45,7 @@ test('explains how to install the extension, and offers both downloads', async (
   }
 });
 
-test('shows what is on screen, reminds you once you drift, and sends nothing to the server', async ({ page, context }) => {
+test('shows what is on screen, reminds you once you drift, and keeps the names to itself', async ({ page, context }) => {
   await context.grantPermissions(['camera', 'microphone', 'notifications']);
   await standIn(page);
   await page.addInitScript(() => {
@@ -107,6 +107,58 @@ test('shows what is on screen, reminds you once you drift, and sends nothing to 
   await expect(button).toHaveAttribute('aria-pressed', 'true');
 
   expect(sent.filter((x) => /youtube|notes\.example/.test(x))).toEqual([]);
+});
+
+test('friends see that you drifted, never to what, and you can switch that off', async ({ page, browser }) => {
+  await standIn(page);
+  await makeRoom(page);
+  const anContext = await browser.newContext();
+  const an = await anContext.newPage();
+  const heard: string[] = [];
+  an.on('websocket', (ws) => ws.on('framereceived', (f) => heard.push(String(f.payload))));
+  await an.goto(page.url());
+  await an.getByLabel('Your name', { exact: true }).fill('An');
+  await an.getByLabel(/PIN/).fill('5555');
+  await an.getByRole('button', { name: 'Join' }).click();
+
+  await openPanel(page);
+  await page.getByLabel('Watch my screen while I study').check();
+  const friendsSee = page.getByLabel('Let friends see when I drift');
+  await expect(friendsSee).toBeChecked();
+  await page.getByRole('button', { name: 'Start studying' }).click();
+  const linhsTile = an.locator('.tile.live', { hasText: 'Linh' });
+  await expect(linhsTile).toBeVisible();
+
+  await show(page, [thing('youtube.com', { focused: true })]);
+  await expect(page.locator('.screen-badge')).toHaveText('👀 youtube.com in view');
+  await expect(linhsTile).not.toContainText('drifted off'); // not for a quick look
+  await expect(linhsTile).toContainText('drifted off', { timeout: 45_000 });
+  await expect(page.getByRole('alert')).toContainText('Friends can see that you drifted, but not to what.');
+  await expect(page.locator('.tile.self')).toContainText('drifted off'); // you see what they see
+
+  // Switched off: still reminded, but it's yours alone.
+  await friendsSee.uncheck();
+  await expect(linhsTile).not.toContainText('drifted off');
+  await expect(page.locator('.tile.self')).not.toContainText('drifted off');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('alert')).not.toContainText('Friends can see');
+  await friendsSee.check();
+  await expect(linhsTile).toContainText('drifted off');
+
+  // Back to the notes: it goes away at once.
+  await show(page, [thing('notes.example', { focused: true })]);
+  await expect(linhsTile).not.toContainText('drifted off');
+  await expect(linhsTile).toBeVisible();
+
+  expect(heard.some((x) => x.includes('"drifted":true'))).toBe(true);
+  expect(heard.filter((x) => /youtube|notes\.example/.test(x))).toEqual([]);
+
+  await friendsSee.uncheck();
+  page.on('dialog', (d) => void d.accept()); // still recording, so the page asks before closing
+  await page.reload();
+  await openPanel(page);
+  await expect(friendsSee).not.toBeChecked();
+  await anContext.close();
 });
 
 test('your own list, and every layout has the button', async ({ page }) => {

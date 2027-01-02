@@ -31,14 +31,15 @@ Sources: [chrome.windows](https://developer.chrome.com/docs/extensions/reference
 
 ## Decisions
 
-1. **Nothing leaves your computer.** The server isn't changed at all. Friends see nothing.
+1. **Friends see that you drifted, never to what** (Nam, 2027-01-02). The room gets one yes or no, `drifted`, at the same moment as your own reminder, and it goes away when the distraction does. It lives with the connection and is never stored. It's on by default once you turn the screen check on, and one switch turns it off. Before this, nothing left the computer at all.
 2. **Only names.** The page gets a site (`youtube.com`) or an app name (`Spotify`), never a page title or full address.
 3. **Only while it's needed:** you turned it on, and you're studying (not on a break) or have the panel open.
 4. **You choose what distracts you.** A starting list of sites and apps, and one button per row to change it. It's kept in this browser.
 5. **Visible counts, not only focused.** A film tiled next to your notes is a distraction. Sound from a hidden tab never is.
 6. **A reminder, not a punishment.** After 30 seconds in view: a message on the page and a system notification, then every 5 minutes. The study timer isn't touched, and there is no score.
 7. **The extension works with any address.** It asks for one site, once, when you press Connect, so people who host their own copy can use it, and no address is written in this public repo.
-8. **Released from `main`.** The 15 fps branch isn't live and waits for its own one-hour test, so it stays out.
+8. **Not on the Chrome Web Store** (Nam, 2027-01-02). People install it from the download in the room.
+9. **Released from `main`.** The first release left the 15 fps branch out. It went live with the second one, after Nam's own long test.
 
 ## Parts
 
@@ -64,17 +65,17 @@ Message to the page: `{ things: [{ kind: 'tab' | 'app', name, focused, sound, he
 - [x] 3. Windows helper. Check: run it under komorebi, and through the extension.
 - [x] 4. Docs and diagrams, then commit and push to `main`.
 - [x] 5. Deploy with `npm run deploy` and check the live site: both downloads, the panel, and that the secrets are still there.
+- [x] 6. Friends see that you drifted: a mark and a ring on your picture in their room, and on your own. Only while you're on camera and not on a break, since otherwise you have no live picture there. Check: `test/worker/rooms.test.ts` and `e2e/screen.spec.ts`.
+- [ ] 7. Deploy step 6 and check it on the live site with two people.
 
-## Later, needs Nam
+## Later
 
-- [ ] Chrome Web Store, so friends can install it with one click. Needs a developer account ($5 once). The store may give it a new ID: put that in `helper/install.ps1`.
-- [ ] Decide whether friends may see that you drifted (a yes or no only, never the site).
-- [ ] Mac helper.
+- [ ] Mac helper, if someone asks for it.
 
 ## Rules for whoever continues
 
 - This repo is public: no site address, room links, or lists of what's really on someone's screen.
-- Don't merge `record-15fps` or `own-subtitles` as part of this.
+- Don't merge `own-subtitles` as part of this.
 
 ## What was checked, 2027-01-02
 
@@ -83,7 +84,7 @@ Message to the page: `{ things: [{ kind: 'tab' | 'app', name, focused, sound, he
 - The first-time steps with the unmodified extension: click the icon, Connect, Allow. The room fills in without a refresh.
 - The browser stops the idle extension after about 30 seconds. The room reconnects by itself and sees the next change.
 - Installing and uninstalling the helper from the built zip.
-- On the live site, with the extension from its own download: the list, the badge, and the reminder while the room was a hidden tab. Nothing about the screen was sent.
+- On the live site, with the extension from its own download: the list, the badge, and the reminder while the room was a hidden tab. Nothing about the screen was sent (that was before step 6).
 
 ## Not verified yet
 

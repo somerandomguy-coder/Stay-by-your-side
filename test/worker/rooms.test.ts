@@ -95,6 +95,37 @@ describe('rooms, names and PINs', () => {
     expect(cookieOf(res)).toMatch(/^sbys_device=/);
   });
 
+  it('tells friends that you drifted: yes or no, and only while you study', async () => {
+    const { roomId, owner } = await createRoom();
+    const an = await join(roomId, 'An');
+    const linh = await Socket.open(roomId, owner);
+    const friend = await Socket.open(roomId, an.cookie);
+    const seen = () => friend.last.members.find((m) => m.name === 'Linh')!.drifted;
+    const study = { camera: true, recorder: true };
+    const send = async (state: Parameters<Socket['send']>[0]) => { const heard = friend.next(); await linh.send(state); await heard; };
+
+    await send(study);
+    expect(seen()).toBe(false);
+    // Even a page that says more than it should can't get a name through.
+    await send({ ...study, drifted: 'video.example' });
+    expect(seen()).toBe(true);
+    expect(JSON.stringify(friend.last)).not.toContain('video.example');
+    expect(friend.last.members.find((m) => m.name === 'An')!.drifted).toBe(false);
+
+    await send({ ...study, drifted: true, onBreak: true, status: 'coffee' });
+    expect(seen()).toBe(false); // a break is theirs
+    await send({ drifted: true });
+    expect(seen()).toBe(false); // not studying
+    await send({ ...study, drifted: true });
+    expect(seen()).toBe(true);
+
+    const gone = friend.next();
+    await linh.close();
+    await gone;
+    expect(seen()).toBe(false);
+    await friend.close();
+  });
+
   it('allows at most 6 people live at once', async () => {
     const { roomId, owner } = await createRoom();
     const sockets = [await Socket.open(roomId, owner)];

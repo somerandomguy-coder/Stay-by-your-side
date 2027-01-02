@@ -69,7 +69,7 @@ export class Socket {
   }
   get last() { return this.states[this.states.length - 1]; }
   next() { return new Promise<RoomState>((r) => this.waiters.push(r)); }
-  async send(state: Partial<{ camera: boolean; onBreak: boolean; status: string | null; mic: boolean; recorder: boolean }>) {
+  async send(state: Partial<{ camera: boolean; onBreak: boolean; status: string | null; mic: boolean; drifted: unknown; recorder: boolean }>) {
     const p = this.next();
     this.ws.send(JSON.stringify({ t: 'state', camera: false, onBreak: false, status: null, mic: false, recorder: false, tracks: {}, ...state }));
     return p;

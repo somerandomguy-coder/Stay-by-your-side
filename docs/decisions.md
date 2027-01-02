@@ -72,7 +72,7 @@ No website can see your other tabs or windows, so this needs a browser extension
 
 **Visible counts, not only focused.** With tiled windows, a film beside your notes is a distraction even while you type in the notes. Music in a hidden tab isn't.
 
-**It stays with you.** The page gets names, never titles or addresses, and sends nothing on: there is no message for it, and a browser test checks everything the page sends. Friends don't see it, and the study timer doesn't change, because the point is a reminder rather than being policed.
+**Friends see that you drifted, never to what.** At first nobody else was told. Nam then asked for friends to see it, because friends noticing is what keeps you honest. So after the same 30 seconds as your own reminder, the page sends one yes or no. The server turns whatever it gets into a yes or no, keeps it with the connection and never stores it, so there is no history and no score. Names stay in your browser, and browser and server tests check that. You see the same mark on your own picture, the reminder says friends can see it, and one switch turns it off. The study timer doesn't change.
 
 **It looks only while you study** or have the panel open. The extension asks for one site at a time, when you press Connect, and offers that only on a page that says it's this app.
 

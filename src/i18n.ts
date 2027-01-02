@@ -133,7 +133,7 @@ const en = {
   onMyScreen: 'On my screen',
   screenHelp: 'See which tabs and apps are on your screen while you study, and get a reminder when one of them pulls you away. Music playing in a hidden tab is fine.',
   screenTurnOn: 'Watch my screen while I study',
-  screenPrivacy: 'Only names like “youtube.com”, never page titles or addresses. They stay in this browser: nothing is sent to the room or to your friends.',
+  screenPrivacy: 'Only names like “youtube.com”, never page titles or addresses. They stay in this browser. If friends can see when you drift, they learn that you did, never what it was.',
   screenNeedsChrome: 'This needs Chrome or Edge on a computer.',
   installTitle: 'One step first: the browser extension',
   installDownload: 'Download it, and extract the folder somewhere it can stay',
@@ -162,6 +162,9 @@ const en = {
   driftedTitle: 'Still studying?',
   itsForStudy: "It's for studying",
   backToWork: 'Back to it',
+  friendsSeeDrift: 'Let friends see when I drift',
+  friendsSeeIt: 'Friends can see that you drifted, but not to what.',
+  driftedOff: 'drifted off',
 };
 
 type Strings = typeof en;
@@ -298,7 +301,7 @@ const vi: Strings = {
   onMyScreen: 'Trên màn hình',
   screenHelp: 'Xem thẻ và ứng dụng nào đang hiện trên màn hình khi bạn học, và được nhắc khi có thứ kéo bạn đi. Nhạc phát trong thẻ bị ẩn thì không sao.',
   screenTurnOn: 'Theo dõi màn hình khi tôi học',
-  screenPrivacy: 'Chỉ có tên như “youtube.com”, không bao giờ có tiêu đề hay địa chỉ trang. Tất cả ở lại trong trình duyệt này: không gửi gì cho phòng hay bạn bè.',
+  screenPrivacy: 'Chỉ có tên như “youtube.com”, không bao giờ có tiêu đề hay địa chỉ trang. Tất cả ở lại trong trình duyệt này. Nếu bạn cho bạn bè thấy lúc bạn xao nhãng, họ chỉ biết là bạn xao nhãng, không biết vì cái gì.',
   screenNeedsChrome: 'Cần Chrome hoặc Edge trên máy tính.',
   installTitle: 'Trước tiên, cài tiện ích trình duyệt',
   installDownload: 'Tải về, rồi giải nén vào một thư mục cố định',
@@ -326,6 +329,9 @@ const vi: Strings = {
   drifted: '{name} đã ở trên màn hình một lúc rồi. Quay lại học nhé?',
   driftedTitle: 'Bạn còn đang học chứ?',
   itsForStudy: 'Cái này để học',
+  friendsSeeDrift: 'Cho bạn bè thấy khi tôi xao nhãng',
+  friendsSeeIt: 'Bạn bè thấy là bạn đang xao nhãng, nhưng không thấy vì cái gì.',
+  driftedOff: 'đang xao nhãng',
   backToWork: 'Học tiếp',
 };
 
@@ -461,7 +467,7 @@ const zh: Strings = {
   onMyScreen: '我的屏幕',
   screenHelp: '学习时查看屏幕上有哪些标签页和应用，被其中某个吸引走时会提醒你。在看不见的标签页里放音乐没有关系。',
   screenTurnOn: '学习时留意我的屏幕',
-  screenPrivacy: '只有“youtube.com”这样的名称，绝不包含网页标题或网址。这些信息只留在此浏览器中，不会发送给房间或朋友。',
+  screenPrivacy: '只有“youtube.com”这样的名称，绝不包含网页标题或网址。这些信息只留在此浏览器中。如果允许朋友看到你分心，他们只会知道你分心了，不会知道是因为什么。',
   screenNeedsChrome: '需要在电脑上使用 Chrome 或 Edge。',
   installTitle: '第一步：安装浏览器扩展',
   installDownload: '下载并解压到一个固定的文件夹',
@@ -489,6 +495,9 @@ const zh: Strings = {
   drifted: '{name} 已经在屏幕上一段时间了。回去学习吧？',
   driftedTitle: '还在学习吗？',
   itsForStudy: '这是学习用的',
+  friendsSeeDrift: '让朋友看到我分心了',
+  friendsSeeIt: '朋友能看到你分心了，但看不到是因为什么。',
+  driftedOff: '分心了',
   backToWork: '继续学习',
 };
 

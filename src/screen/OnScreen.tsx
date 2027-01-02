@@ -16,12 +16,16 @@ export function ScreenBadge({ watch, t, onClick }: { watch: ScreenWatch; t: T; o
   return <button className={`badge screen-badge ${away.length ? 'away' : ''}`} onClick={onClick}>👀 {text}</button>;
 }
 
-export function DriftReminder({ watch, t }: { watch: ScreenWatch; t: T }) {
+/** On the tile of whoever drifted: theirs in every friend's room, and your own, so you know what they see. */
+export const DriftTag = ({ t }: { t: T }) => <span className="tag drift-tag" title={t('driftedOff')}>👀<span> {t('driftedOff')}</span></span>;
+
+/** @param seen friends are being told that you drifted */
+export function DriftReminder({ watch, seen, t }: { watch: ScreenWatch; seen: boolean; t: T }) {
   if (!watch.reminder?.length) return null;
   const names = watch.reminder;
   return (
     <div className="warning drift" role="alert">
-      <span>{t('drifted', { name: names.map((n) => nameOf(n, t)).join(', ') })}</span>
+      <span>{t('drifted', { name: names.map((n) => nameOf(n, t)).join(', ') })}{seen && ` ${t('friendsSeeIt')}`}</span>
       {names.length === 1 && <button onClick={() => { watch.setChoice(names[0], false); watch.dismiss(); }}>{t('itsForStudy')}</button>}
       <button className="primary" onClick={watch.dismiss}>{t('backToWork')}</button>
     </div>
@@ -35,6 +39,7 @@ export function ScreenPanel({ watch, t }: { watch: ScreenWatch; t: T }) {
       <p className="muted">{t('screenHelp')}</p>
       {!canWatch() ? <p className="warning">{t('screenNeedsChrome')}</p> : <>
         <label className="row"><input type="checkbox" checked={watch.on} onChange={(e) => watch.setOn(e.target.checked)} /> <b>{t('screenTurnOn')}</b></label>
+        {watch.on && <label className="row"><input type="checkbox" checked={watch.friendsSee} onChange={(e) => watch.setFriendsSee(e.target.checked)} /> {t('friendsSeeDrift')}</label>}
         {watch.on && (watch.connected ? <NowOnScreen watch={watch} t={t} /> : <Install t={t} />)}
         <Distractions watch={watch} t={t} />
       </>}

@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { TrackRef } from '../../shared/protocol';
 import type { Live } from './live';
 
-export function LiveTile(p: { live: Live | null; name: string; video?: TrackRef; audio?: TrackRef; liveText: string; note?: string; mic: boolean }) {
+export function LiveTile(p: { live: Live | null; name: string; video?: TrackRef; audio?: TrackRef; liveText: string; note?: string; mic: boolean; drifted?: ReactNode }) {
   const videoEl = useRef<HTMLVideoElement>(null);
   const audioEl = useRef<HTMLAudioElement>(null);
   const vKey = p.video ? `${p.video.sessionId}/${p.video.trackName}` : '';
@@ -29,13 +29,14 @@ export function LiveTile(p: { live: Live | null; name: string; video?: TrackRef;
   }, [p.live, aKey]);
 
   return (
-    <div className="tile live">
+    <div className={`tile live ${p.drifted ? 'drifted' : ''}`}>
       <video ref={videoEl} autoPlay playsInline muted />
       <audio ref={audioEl} autoPlay />
       <div className="tile-top">
         <span className="tile-name">{p.name}</span>
         {!p.note && <span className="tag live-tag">● {p.liveText}</span>}
         {p.mic && <span className="tag">🎤</span>}
+        {p.drifted}
       </div>
       {!p.video && <div className="tile-center muted">{p.note ?? '…'}</div>}
     </div>

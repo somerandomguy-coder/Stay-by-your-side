@@ -22,7 +22,7 @@ flowchart LR
     end
 
     helper -->|"native messaging"| ext
-    ext -->|"stays in the page, never sent on"| ui
+    ext -->|"names stay in the page; the room hears only: drifted or not"| ui
     ui <-->|"WebSocket: presence, state"| worker
     worker <-->|"one object per room"| room
     blur --> livec

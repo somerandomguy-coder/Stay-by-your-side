@@ -18,6 +18,7 @@ export interface MemberState {
   status: BreakStatus | null;
   breakStartedAt: number | null;
   mic: boolean;
+  drifted: boolean; // something distracting is on their screen; what it is never leaves their browser
   tracks: { video?: TrackRef; audio?: TrackRef };
   todayRank: number | null;
   todayRecordedMs: number;
@@ -60,6 +61,7 @@ export type ClientMessage =
       onBreak: boolean;
       status: BreakStatus | null;
       mic: boolean;
+      drifted: boolean;
       recorder: boolean; // this device is recording
       tracks: { video?: TrackRef; audio?: TrackRef };
     }

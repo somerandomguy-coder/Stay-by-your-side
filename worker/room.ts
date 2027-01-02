@@ -34,11 +34,11 @@ interface ViewRow {
   viewer_id: string; viewer_day: string; member_id: string; day_key: string;
   base_active_ms: number; paused_at_ms: number | null; added: number; hidden: number;
 }
-interface SocketState { camera: boolean; onBreak: boolean; status: BreakStatus | null; mic: boolean; recorder: boolean; tracks: { video?: TrackRef; audio?: TrackRef } }
+interface SocketState { camera: boolean; onBreak: boolean; status: BreakStatus | null; mic: boolean; drifted: boolean; recorder: boolean; tracks: { video?: TrackRef; audio?: TrackRef } }
 interface Attachment { memberId: string; deviceHash: string; state: SocketState }
 interface Auth { member: MemberRow; deviceHash: string }
 
-const IDLE_STATE: SocketState = { camera: false, onBreak: false, status: null, mic: false, recorder: false, tracks: {} };
+const IDLE_STATE: SocketState = { camera: false, onBreak: false, status: null, mic: false, drifted: false, recorder: false, tracks: {} };
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS room (
@@ -491,6 +491,7 @@ export class Room extends DurableObject<Env> {
       onBreak: !!msg.onBreak,
       status: BREAK_STATUSES.includes(msg.status as BreakStatus) ? msg.status : null,
       mic: !!msg.mic,
+      drifted: !!msg.drifted, // yes or no, whatever else is sent
       recorder: !!msg.recorder,
       tracks: sanitizeTracks(msg.tracks),
     };
@@ -544,6 +545,7 @@ export class Room extends DurableObject<Env> {
         id: m.id, name: m.name, isOwner: !!m.is_owner, online,
         camera: online && !!p.camera, onBreak: online && !!p.on_break, status: (p.status as BreakStatus) ?? null,
         breakStartedAt: p.break_started_at, mic: online && !!p.mic,
+        drifted: p.active_since !== null && !!this.aggregate(m.id, except).state.drifted, // kept with the connection, never stored
         tracks: online ? JSON.parse(p.tracks) : {},
         todayRank: todayRow?.rank ?? null, todayRecordedMs: todayRow?.recorded_ms ?? 0,
       };

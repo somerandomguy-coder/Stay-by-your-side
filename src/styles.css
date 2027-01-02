@@ -210,6 +210,10 @@ select, input, textarea { padding: 8px 10px; border-radius: var(--radius-button)
 /* On my screen */
 .screen-badge { color: inherit; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .screen-badge.away { border-color: var(--rec); color: var(--rec); }
+/* Someone drifted: a ring around their picture, in every theme and layout */
+.drift-tag { flex: none; background: #ffc24b; color: #2a1c00; font-weight: 600; white-space: nowrap; }
+.tile.drifted::after { content: ''; position: absolute; inset: 0; border: 4px solid #ffc24b; border-radius: inherit; pointer-events: none; }
+@container (max-width: 230px) { .drift-tag span { display: none; } }
 .drift { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .drift span { flex: 1 1 240px; }
 .on-screen { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
