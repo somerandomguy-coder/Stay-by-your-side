@@ -3,7 +3,7 @@
     "message": "Stay by your side: on screen"
   },
   "description": {
-    "message": "Shows your study room which sites are on your screen, so it can remind you when you drift. Nothing leaves your computer."
+    "message": "Shows your study room which sites are on your screen, so it can remind you when you drift."
   },
   "openRoom": {
     "message": "Open your study room in this tab, then click here again."
@@ -28,7 +28,7 @@
     }
   },
   "onlyWhile": {
-    "message": "It looks only while you study with this turned on in the room. Nothing leaves your computer."
+    "message": "It looks only while you study with this turned on in the room. Only the name of what you drifted to can leave your computer, and only if you let friends see."
   },
   "disconnect": {
     "message": "Disconnect"

@@ -35,7 +35,7 @@ sequenceDiagram
         R-->>B: room state (members, tiles, my active time)
     end
     loop on every change
-        B->>R: state {camera, onBreak, status, mic, drifted, recorder, tracks}
+        B->>R: state {camera, onBreak, status, mic, drifted, driftedTo, recorder, tracks}
         R->>R: Update presence and active_ms
         R-)B: fresh state for each person
     end

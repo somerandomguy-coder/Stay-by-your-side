@@ -95,29 +95,40 @@ describe('rooms, names and PINs', () => {
     expect(cookieOf(res)).toMatch(/^sbys_device=/);
   });
 
-  it('tells friends that you drifted: yes or no, and only while you study', async () => {
+  it('tells friends that you drifted and to what, only while you study', async () => {
     const { roomId, owner } = await createRoom();
     const an = await join(roomId, 'An');
     const linh = await Socket.open(roomId, owner);
     const friend = await Socket.open(roomId, an.cookie);
-    const seen = () => friend.last.members.find((m) => m.name === 'Linh')!.drifted;
+    const linhNow = () => friend.last.members.find((m) => m.name === 'Linh')!;
+    const seen = () => linhNow().drifted;
     const study = { camera: true, recorder: true };
     const send = async (state: Parameters<Socket['send']>[0]) => { const heard = friend.next(); await linh.send(state); await heard; };
 
     await send(study);
     expect(seen()).toBe(false);
-    // Even a page that says more than it should can't get a name through.
-    await send({ ...study, drifted: 'video.example' });
-    expect(seen()).toBe(true);
-    expect(JSON.stringify(friend.last)).not.toContain('video.example');
-    expect(friend.last.members.find((m) => m.name === 'An')!.drifted).toBe(false);
+    await send({ ...study, drifted: true }); // they keep the names to themselves, or have an older page open
+    expect(linhNow()).toMatchObject({ drifted: true, driftedTo: [] });
+    await send({ ...study, drifted: true, driftedTo: ['video.example', 'Some Game'] });
+    expect(linhNow()).toMatchObject({ drifted: true, driftedTo: ['video.example', 'Some Game'] });
+    expect(friend.last.members.find((m) => m.name === 'An')!).toMatchObject({ drifted: false, driftedTo: [] });
 
-    await send({ ...study, drifted: true, onBreak: true, status: 'coffee' });
-    expect(seen()).toBe(false); // a break is theirs
-    await send({ drifted: true });
-    expect(seen()).toBe(false); // not studying
-    await send({ ...study, drifted: true });
-    expect(seen()).toBe(true);
+    // Whatever a page sends, friends get a few short names.
+    await send({ ...study, drifted: true, driftedTo: [' a\n\u202eb ', 7, '', 'x'.repeat(500), 'a b', 'c', 'd'] });
+    expect(linhNow().driftedTo).toEqual(['a b', 'x'.repeat(40), 'c']);
+    await send({ ...study, drifted: true, driftedTo: 'video.example' });
+    expect(linhNow().driftedTo).toEqual([]);
+
+    const named = { drifted: true, driftedTo: ['video.example'] };
+    const hidden = () => { expect(linhNow()).toMatchObject({ drifted: false, driftedTo: [] }); expect(JSON.stringify(friend.last)).not.toContain('video.example'); };
+    await send({ ...study, ...named, drifted: false });
+    hidden(); // a name without a drift goes nowhere
+    await send({ ...study, ...named, onBreak: true, status: 'coffee' });
+    hidden(); // a break is theirs
+    await send(named);
+    hidden(); // not studying
+    await send({ ...study, ...named });
+    expect(linhNow().driftedTo).toEqual(['video.example']);
 
     const gone = friend.next();
     await linh.close();

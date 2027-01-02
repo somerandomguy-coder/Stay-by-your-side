@@ -380,7 +380,7 @@ It appears after you pause, not word by word: a clip ends after 0.9 seconds of s
 
 ### Step 13: Know what's on your screen *(asked for 2027-01-02)*
 
-The room knows which tabs and windows can be looked at and which one is in focus, and reminds you when one of them distracts you. Friends see that you drifted, never to what. The research, decisions, steps and what's left are in [plans/on-screen.md](plans/on-screen.md).
+The room knows which tabs and windows can be looked at and which one is in focus, and reminds you when one of them distracts you. Friends see that you drifted, and to what. The research, decisions, steps and what's left are in [plans/on-screen.md](plans/on-screen.md).
 
 ### Motion-aware recording *(decided 2026-12-23: a steady 15 fps at 30 kbps, no bursts. Live since 2027-01-02)*
 

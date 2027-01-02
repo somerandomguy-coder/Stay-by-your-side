@@ -3,7 +3,7 @@
     "message": "Stay by your side: trên màn hình"
   },
   "description": {
-    "message": "Cho phòng học biết trang nào đang hiện trên màn hình, để nhắc khi bạn xao nhãng. Không có gì rời khỏi máy bạn."
+    "message": "Cho phòng học biết trang nào đang hiện trên màn hình, để nhắc khi bạn xao nhãng."
   },
   "openRoom": {
     "message": "Mở phòng học trong thẻ này, rồi bấm lại vào đây."
@@ -28,7 +28,7 @@
     }
   },
   "onlyWhile": {
-    "message": "Chỉ xem khi bạn đang học và đã bật tính năng này trong phòng. Không có gì rời khỏi máy bạn."
+    "message": "Chỉ xem khi bạn đang học và đã bật tính năng này trong phòng. Chỉ tên của thứ làm bạn xao nhãng mới rời khỏi máy, và chỉ khi bạn cho bạn bè thấy."
   },
   "disconnect": {
     "message": "Ngắt kết nối"

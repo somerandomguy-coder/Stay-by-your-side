@@ -3,7 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { addDays, dayKey, isValidTimezone, nextDayStart } from '../shared/day';
 import {
-  BREAK_STATUSES, CODECS, DAY_MAX_RECORDED_MS, LANGUAGES, LINE_MAX_CHARS, LIVE_BYTES_PER_MS, LIVE_METER_MS, LOOKAHEAD_MS, MAX_LIVE, MIN_DAY_MS, PIECE_MAX_BYTES, PIECE_MAX_MS,
+  BREAK_STATUSES, CODECS, DAY_MAX_RECORDED_MS, LANGUAGES, LINE_MAX_CHARS, LIVE_BYTES_PER_MS, LIVE_METER_MS, LOOKAHEAD_MS, MAX_DRIFT_NAME_CHARS, MAX_DRIFT_NAMES, MAX_LIVE, MIN_DAY_MS, PIECE_MAX_BYTES, PIECE_MAX_MS,
   PIN_LOCK_MS, PIN_MAX_TRIES, RECONNECT_GRACE_MS, RECORDED_SLACK_MS, SESSION_IDLE_MS, SPEECH_MAX_CLIP_MS,
   RETENTION_DAYS, SPEECH_MAX_MS_PER_DAY, STILLS_PER_REQUEST, type BreakStatus, type Codec, type Language,
 } from '../shared/limits';
@@ -35,7 +35,7 @@ interface ViewRow {
   viewer_id: string; viewer_day: string; member_id: string; day_key: string;
   base_active_ms: number; paused_at_ms: number | null; added: number; hidden: number;
 }
-interface SocketState { camera: boolean; onBreak: boolean; status: BreakStatus | null; mic: boolean; drifted: boolean; recorder: boolean; tracks: { video?: TrackRef; audio?: TrackRef } }
+interface SocketState { camera: boolean; onBreak: boolean; status: BreakStatus | null; mic: boolean; drifted: boolean; driftedTo?: string[]; recorder: boolean; tracks: { video?: TrackRef; audio?: TrackRef } }
 interface Attachment { memberId: string; deviceHash: string; state: SocketState }
 interface Auth { member: MemberRow; deviceHash: string }
 
@@ -493,7 +493,8 @@ export class Room extends DurableObject<Env> {
       onBreak: !!msg.onBreak,
       status: BREAK_STATUSES.includes(msg.status as BreakStatus) ? msg.status : null,
       mic: !!msg.mic,
-      drifted: !!msg.drifted, // yes or no, whatever else is sent
+      drifted: !!msg.drifted,
+      driftedTo: msg.drifted ? sanitizeNames(msg.driftedTo) : [],
       recorder: !!msg.recorder,
       tracks: sanitizeTracks(msg.tracks),
     };
@@ -542,12 +543,14 @@ export class Room extends DurableObject<Env> {
     const memberStates: MemberState[] = members.map((m) => {
       const p = this.presence(m.id);
       const online = isOnline(m.id);
+      // Kept with the connection, never stored. Only while they're studying: a break is theirs.
+      const live = p.active_since !== null ? this.aggregate(m.id, except).state : IDLE_STATE;
       const todayRow = days.find((d) => d.member_id === m.id && d.day_key === (this.sessionContinues(p, now) ? p.session_day : today));
       return {
         id: m.id, name: m.name, isOwner: !!m.is_owner, online,
         camera: online && !!p.camera, onBreak: online && !!p.on_break, status: (p.status as BreakStatus) ?? null,
         breakStartedAt: p.break_started_at, mic: online && !!p.mic,
-        drifted: p.active_since !== null && !!this.aggregate(m.id, except).state.drifted, // kept with the connection, never stored
+        drifted: !!live.drifted, driftedTo: live.driftedTo ?? [],
         tracks: online ? JSON.parse(p.tracks) : {},
         todayRank: todayRow?.rank ?? null, todayRecordedMs: todayRow?.recorded_ms ?? 0,
       };
@@ -1115,6 +1118,14 @@ export class Room extends DurableObject<Env> {
     await this.ctx.storage.deleteAll();
     this.sql.exec(SCHEMA);
   }
+}
+
+/** Names of sites or apps, as a page sent them: a few, short, on one line. */
+function sanitizeNames(names: unknown): string[] {
+  if (!Array.isArray(names)) return [];
+  const clean = names.filter((n): n is string => typeof n === 'string')
+    .map((n) => n.slice(0, 200).replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, MAX_DRIFT_NAME_CHARS)).filter(Boolean);
+  return [...new Set(clean)].slice(0, MAX_DRIFT_NAMES);
 }
 
 function sanitizeTracks(t: unknown): SocketState['tracks'] {

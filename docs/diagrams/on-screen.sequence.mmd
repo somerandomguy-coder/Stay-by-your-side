@@ -32,8 +32,8 @@ sequenceDiagram
     alt Something on your list can be looked at for 30 s
         Room-->>You: Message on the page and a system notification, again every 5 min
         opt Friends may see it (on unless you switch it off)
-            Room->>Server: drifted: yes, never to what
-            Server-->>Friend: Mark on your picture
+            Room->>Server: drifted, and the names on your list that are in view
+            Server-->>Friend: Mark on your picture, like 👀 youtube.com
         end
         Note over Room,Friend: Sends "no" once it's out of view
     else Only sound from a hidden tab

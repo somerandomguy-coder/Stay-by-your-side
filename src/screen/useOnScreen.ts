@@ -1,10 +1,12 @@
 // Talks to the browser extension, which knows which tabs and apps are on your screen. The names stay in
-// this page. The room only ever hears `drifted`: yes or no, and only if you let friends see it.
+// this page, except what you drifted to: friends see that while it's going on, if you let them.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { choose, drift, ON_TRACK, pullingAway, type Choices, type OnScreen } from './rules';
 
 const FROM_PAGE = 'sbys-page', FROM_EXTENSION = 'sbys-extension';
 const ON = 'sbys-screen', CHOICES = 'sbys-distractions', PRIVATE = 'sbys-drift-private';
+// Friends used to see only that you drifted. Whoever turned it on under that promise is asked before names go out.
+const NAMES = 'sbys-drift-names';
 
 const ask = (t: 'hello' | 'watch' | 'rest') => window.postMessage({ from: FROM_PAGE, t }, location.origin);
 
@@ -27,6 +29,8 @@ export interface ScreenWatch {
   reminder: string[] | null; dismiss: () => void;
   drifted: boolean; // for long enough to be reminded, and still going
   friendsSee: boolean; setFriendsSee: (see: boolean) => void;
+  askAboutNames: boolean; // still to be told that friends now see what it was
+  friendsGet: string[]; // the names friends are shown right now
 }
 
 /** @param studying on camera or not, but not on a break  @param looking the panel is open */
@@ -38,6 +42,8 @@ export function useOnScreen({ studying, looking, notify }: { studying: boolean; 
   const [reminder, setReminder] = useState<string[] | null>(null);
   const [drifted, setDrifted] = useState(false);
   const [friendsSee, setFriendsSeeState] = useState(localStorage.getItem(PRIVATE) !== '1');
+  const [names, setNames] = useState(localStorage.getItem(NAMES) === '1');
+  const agree = useCallback(() => { localStorage.setItem(NAMES, '1'); setNames(true); }, []);
 
   const watching = on && connected && (studying || looking);
   const asking = useRef(watching);
@@ -85,17 +91,21 @@ export function useOnScreen({ studying, looking, notify }: { studying: boolean; 
   const setOn = useCallback((next: boolean) => {
     localStorage.setItem(ON, next ? '1' : '0');
     setOnState(next);
+    if (next) agree(); // the switch for it is right below, and says what friends see
     // The room is usually behind something when you drift, so the page alone isn't enough.
     if (next && 'Notification' in window && Notification.permission === 'default') void Notification.requestPermission();
-  }, []);
-  const setFriendsSee = useCallback((see: boolean) => { localStorage.setItem(PRIVATE, see ? '0' : '1'); setFriendsSeeState(see); }, []);
+  }, [agree]);
+  const setFriendsSee = useCallback((see: boolean) => { localStorage.setItem(PRIVATE, see ? '0' : '1'); setFriendsSeeState(see); if (see) agree(); }, [agree]);
   const setChoice = useCallback((name: string, bad: boolean) => setChoices((c) => {
     const next = choose(c, name, bad);
     localStorage.setItem(CHOICES, JSON.stringify(next));
     return next;
   }), []);
 
-  return { on, setOn, connected, screen, choices, setChoice, away, reminder, dismiss: useCallback(() => setReminder(null), []), drifted, friendsSee, setFriendsSee };
+  return {
+    on, setOn, connected, screen, choices, setChoice, away, reminder, dismiss: useCallback(() => setReminder(null), []), drifted, friendsSee, setFriendsSee,
+    askAboutNames: on && friendsSee && !names, friendsGet: drifted && friendsSee && names ? away : [],
+  };
 }
 
 /** A system notification, so you see it while the room is hidden. Clicking it brings you back. */

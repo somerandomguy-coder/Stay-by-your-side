@@ -31,7 +31,7 @@ Sources: [chrome.windows](https://developer.chrome.com/docs/extensions/reference
 
 ## Decisions
 
-1. **Friends see that you drifted, never to what** (Nam, 2027-01-02). The room gets one yes or no, `drifted`, at the same moment as your own reminder, and it goes away when the distraction does. It lives with the connection and is never stored. It's on by default once you turn the screen check on, and one switch turns it off. Before this, nothing left the computer at all.
+1. **Friends see that you drifted, and to what** (Nam, 2027-01-03; the day before it was only that you drifted). The room gets `drifted` and `driftedTo`, the names on your list that are in view, at the same moment as your own reminder, and they go away when the distraction does. They live with the connection and are never stored. It's on by default once you turn the screen check on, and one switch turns it off. Whoever turned it on before names were shown is asked once first.
 2. **Only names.** The page gets a site (`youtube.com`) or an app name (`Spotify`), never a page title or full address.
 3. **Only while it's needed:** you turned it on, and you're studying (not on a break) or have the panel open.
 4. **You choose what distracts you.** A starting list of sites and apps, and one button per row to change it. It's kept in this browser.
@@ -65,7 +65,7 @@ Message to the page: `{ things: [{ kind: 'tab' | 'app', name, focused, sound, he
 - [x] 3. Windows helper. Check: run it under komorebi, and through the extension.
 - [x] 4. Docs and diagrams, then commit and push to `main`.
 - [x] 5. Deploy with `npm run deploy` and check the live site: both downloads, the panel, and that the secrets are still there.
-- [x] 6. Friends see that you drifted: a mark and a ring on your picture in their room, and on your own. Only while you're on camera and not on a break, since otherwise you have no live picture there. Check: `test/worker/rooms.test.ts` and `e2e/screen.spec.ts`.
+- [x] 6. Friends see that you drifted, and to what: a mark and a ring on your picture in their room, and on your own. Only while you're on camera and not on a break, since otherwise you have no live picture there. Check: `test/worker/rooms.test.ts` and `e2e/screen.spec.ts`.
 - [x] 7. Deploy step 6 and check it on the live site with two people.
 
 ## Later

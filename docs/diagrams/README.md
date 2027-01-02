@@ -34,7 +34,7 @@ flowchart LR
     end
 
     helper -->|"native messaging"| ext
-    ext -->|"names stay in the page; the room hears only: drifted or not"| ui
+    ext -->|"names stay in the page; the room hears only what you drifted to, if friends may see"| ui
     ui <-->|"WebSocket: presence, state"| worker
     worker <-->|"one object per room"| room
     blur --> livec
@@ -228,7 +228,7 @@ sequenceDiagram
         R-->>B: room state (members, tiles, my active time)
     end
     loop on every change
-        B->>R: state {camera, onBreak, status, mic, drifted, recorder, tracks}
+        B->>R: state {camera, onBreak, status, mic, drifted, driftedTo, recorder, tracks}
         R->>R: Update presence and active_ms
         R-)B: fresh state for each person
     end
@@ -483,7 +483,7 @@ flowchart LR
         words[Keep a list of own words for subtitles]
         share[Share own recording with own other rooms]
         lang[Pick own language]
-        screen[See what's on own screen, get reminded of distractions, choose if friends see that you drifted]
+        screen[See what's on own screen, get reminded of distractions, choose if friends see that you drifted and to what]
         admin[Reset PINs, remove people, delete room, make demo]
         demo[Watch demo recordings sped up, no camera]
     end
@@ -600,8 +600,8 @@ sequenceDiagram
     alt Something on your list can be looked at for 30 s
         Room-->>You: Message on the page and a system notification, again every 5 min
         opt Friends may see it (on unless you switch it off)
-            Room->>Server: drifted: yes, never to what
-            Server-->>Friend: Mark on your picture
+            Room->>Server: drifted, and the names on your list that are in view
+            Server-->>Friend: Mark on your picture, like 👀 youtube.com
         end
         Note over Room,Friend: Sends "no" once it's out of view
     else Only sound from a hidden tab

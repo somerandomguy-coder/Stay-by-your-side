@@ -45,7 +45,7 @@ test('explains how to install the extension, and offers both downloads', async (
   }
 });
 
-test('shows what is on screen, reminds you once you drift, and keeps the names to itself', async ({ page, context }) => {
+test('shows what is on screen, reminds you once you drift, and sends no names when friends may not see', async ({ page, context }) => {
   await context.grantPermissions(['camera', 'microphone', 'notifications']);
   await standIn(page);
   await page.addInitScript(() => {
@@ -61,6 +61,7 @@ test('shows what is on screen, reminds you once you drift, and keeps the names t
   await makeRoom(page);
   await openPanel(page);
   await page.getByLabel('Watch my screen while I study').check();
+  await page.getByLabel('Let friends see when I drift').uncheck();
   await expect.poll(() => asked(page)).toBe('watch'); // the panel is open
   const list = page.getByRole('list', { name: 'On my screen' });
   await show(page, [thing('notes.example', { focused: true }), room], { hiddenSound: ['youtube.com'] });
@@ -109,7 +110,7 @@ test('shows what is on screen, reminds you once you drift, and keeps the names t
   expect(sent.filter((x) => /youtube|notes\.example/.test(x))).toEqual([]);
 });
 
-test('friends see that you drifted, never to what, and you can switch that off', async ({ page, browser }) => {
+test('friends see that you drifted and to what, and you can switch that off', async ({ page, browser }) => {
   await standIn(page);
   await makeRoom(page);
   const anContext = await browser.newContext();
@@ -131,27 +132,30 @@ test('friends see that you drifted, never to what, and you can switch that off',
 
   await show(page, [thing('youtube.com', { focused: true })]);
   await expect(page.locator('.screen-badge')).toHaveText('👀 youtube.com in view');
-  await expect(linhsTile).not.toContainText('drifted off'); // not for a quick look
-  await expect(linhsTile).toContainText('drifted off', { timeout: 45_000 });
-  await expect(page.getByRole('alert')).toContainText('Friends can see that you drifted, but not to what.');
-  await expect(page.locator('.tile.self')).toContainText('drifted off'); // you see what they see
+  await expect(linhsTile).not.toContainText('👀'); // not for a quick look
+  await expect(linhsTile).toContainText('👀 youtube.com', { timeout: 45_000 });
+  await expect(page.getByRole('alert')).toContainText('Friends can see this too.');
+  await expect(page.locator('.tile.self')).toContainText('👀 youtube.com'); // you see what they see
+  // It follows what's there now, and never says what isn't a distraction.
+  await show(page, [thing('instagram.com', { focused: true }), thing('youtube.com'), thing('notes.example')]);
+  await expect(linhsTile).toContainText('👀 instagram.com, youtube.com');
 
   // Switched off: still reminded, but it's yours alone.
   await friendsSee.uncheck();
-  await expect(linhsTile).not.toContainText('drifted off');
-  await expect(page.locator('.tile.self')).not.toContainText('drifted off');
+  await expect(linhsTile).not.toContainText('👀');
+  await expect(page.locator('.tile.self')).not.toContainText('👀');
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByRole('alert')).not.toContainText('Friends can see');
   await friendsSee.check();
-  await expect(linhsTile).toContainText('drifted off');
+  await expect(linhsTile).toContainText('👀 instagram.com');
 
   // Back to the notes: it goes away at once.
   await show(page, [thing('notes.example', { focused: true })]);
-  await expect(linhsTile).not.toContainText('drifted off');
+  await expect(linhsTile).not.toContainText('👀');
   await expect(linhsTile).toBeVisible();
 
   expect(heard.some((x) => x.includes('"drifted":true'))).toBe(true);
-  expect(heard.filter((x) => /youtube|notes\.example/.test(x))).toEqual([]);
+  expect(heard.filter((x) => x.includes('notes.example'))).toEqual([]);
 
   await friendsSee.uncheck();
   page.on('dialog', (d) => void d.accept()); // still recording, so the page asks before closing
@@ -159,6 +163,29 @@ test('friends see that you drifted, never to what, and you can switch that off',
   await openPanel(page);
   await expect(friendsSee).not.toBeChecked();
   await anContext.close();
+});
+
+test('whoever turned it on when friends saw no names is asked first', async ({ page }) => {
+  await standIn(page);
+  await page.addInitScript(() => { if (!localStorage.getItem('sbys-screen')) localStorage.setItem('sbys-screen', '1'); });
+  const sent: string[] = [];
+  page.on('websocket', (ws) => ws.on('framesent', (f) => sent.push(String(f.payload))));
+  await makeRoom(page);
+  const question = page.getByRole('status').filter({ hasText: 'friends can also see what to' });
+  await expect(question).toBeVisible();
+  await page.getByRole('button', { name: 'Start studying' }).click();
+  await show(page, [thing('youtube.com', { focused: true })]);
+  const mine = page.locator('.tile.self');
+  await expect(mine).toContainText('👀 drifted off', { timeout: 45_000 });
+  await expect(page.getByRole('alert')).toContainText('Friends can see that you drifted, but not to what.');
+  expect(sent.filter((x) => x.includes('youtube'))).toEqual([]);
+  await question.getByRole('button', { name: 'Yes, show them' }).click();
+  await expect(question).toBeHidden();
+  await expect(mine).toContainText('👀 youtube.com');
+  page.on('dialog', (d) => void d.accept());
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'On my screen' })).toBeVisible();
+  await expect(question).toBeHidden(); // asked once
 });
 
 test('your own list, and every layout has the button', async ({ page }) => {

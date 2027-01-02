@@ -19,6 +19,8 @@ export const SPEECH_MAX_CLIP_MS = 30_000;
 export const SPEECH_MAX_MS_PER_DAY = 2 * 3_600_000;
 export const LINE_SHOW_MS = 30_000;
 export const LINE_MAX_CHARS = 500;
+export const MAX_DRIFT_NAMES = 3; // how many sites or apps friends see when you drift
+export const MAX_DRIFT_NAME_CHARS = 40;
 export const MAX_WORDS_CHARS = 400; // your own word list; Whisper only reads a short hint
 
 export const PIN_MAX_TRIES = 5;

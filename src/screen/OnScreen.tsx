@@ -17,15 +17,30 @@ export function ScreenBadge({ watch, t, onClick }: { watch: ScreenWatch; t: T; o
 }
 
 /** On the tile of whoever drifted: theirs in every friend's room, and your own, so you know what they see. */
-export const DriftTag = ({ t }: { t: T }) => <span className="tag drift-tag" title={t('driftedOff')}>👀<span> {t('driftedOff')}</span></span>;
+export function DriftTag({ to, t }: { to: string[]; t: T }) {
+  const what = to.map((n) => nameOf(n, t)).join(', ');
+  return <span className="tag drift-tag" title={what ? `${t('driftedOff')}: ${what}` : t('driftedOff')}>👀<span className={what ? '' : 'spare'}> {what || t('driftedOff')}</span></span>;
+}
 
-/** @param seen friends are being told that you drifted */
-export function DriftReminder({ watch, seen, t }: { watch: ScreenWatch; seen: boolean; t: T }) {
+/** Once, for people who let friends see that they drifted back when it never said to what. */
+export function NamesNote({ watch, t }: { watch: ScreenWatch; t: T }) {
+  if (!watch.askAboutNames) return null;
+  return (
+    <div className="info drift" role="status">
+      <span>{t('namesNew')}</span>
+      <button onClick={() => watch.setFriendsSee(false)}>{t('namesNo')}</button>
+      <button className="primary" onClick={() => watch.setFriendsSee(true)}>{t('namesYes')}</button>
+    </div>
+  );
+}
+
+/** @param seen friends are being told that you drifted  @param named and to what */
+export function DriftReminder({ watch, seen, named, t }: { watch: ScreenWatch; seen: boolean; named: boolean; t: T }) {
   if (!watch.reminder?.length) return null;
   const names = watch.reminder;
   return (
     <div className="warning drift" role="alert">
-      <span>{t('drifted', { name: names.map((n) => nameOf(n, t)).join(', ') })}{seen && ` ${t('friendsSeeIt')}`}</span>
+      <span>{t('drifted', { name: names.map((n) => nameOf(n, t)).join(', ') })}{seen && ` ${t(named ? 'friendsSeeWhat' : 'friendsSeeIt')}`}</span>
       {names.length === 1 && <button onClick={() => { watch.setChoice(names[0], false); watch.dismiss(); }}>{t('itsForStudy')}</button>}
       <button className="primary" onClick={watch.dismiss}>{t('backToWork')}</button>
     </div>
