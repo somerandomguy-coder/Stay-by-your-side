@@ -63,7 +63,7 @@ Message to the page: `{ things: [{ kind: 'tab' | 'app', name, focused, sound, he
 - [x] 2. Website: panel, badge, reminder, three languages. Check: `e2e/screen.spec.ts`, with a stand-in for the extension.
 - [x] 3. Windows helper. Check: run it under komorebi, and through the extension.
 - [x] 4. Docs and diagrams, then commit and push to `main`.
-- [ ] 5. Deploy with `npm run deploy` and check the live site: both downloads, the panel, and that the secrets are still there.
+- [x] 5. Deploy with `npm run deploy` and check the live site: both downloads, the panel, and that the secrets are still there.
 
 ## Later, needs Nam
 
@@ -83,6 +83,7 @@ Message to the page: `{ things: [{ kind: 'tab' | 'app', name, focused, sound, he
 - The first-time steps with the unmodified extension: click the icon, Connect, Allow. The room fills in without a refresh.
 - The browser stops the idle extension after about 30 seconds. The room reconnects by itself and sees the next change.
 - Installing and uninstalling the helper from the built zip.
+- On the live site, with the extension from its own download: the list, the badge, and the reminder while the room was a hidden tab. Nothing about the screen was sent.
 
 ## Not verified yet
 
